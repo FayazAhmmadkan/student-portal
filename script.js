@@ -1044,6 +1044,8 @@ function deleteStudent(button) {
         toggleEmptyRow("No students yet. Use Register student to add the first one.");
     }
 
+    refreshRosterModules();
+
     showToast(studentName + " was deleted.");
 }
 
@@ -1101,6 +1103,8 @@ function saveStudentChanges() {
         editingRow.cells[2].textContent = newClass;
 
         saveStudents();
+
+        refreshRosterModules();
 
         showToast("Student details updated.");
 
@@ -1307,6 +1311,8 @@ function saveRegisteredStudent() {
 
     updateAttendanceSummary();
     saveStudents();
+
+    refreshRosterModules();
 
     // A leftover filter would hide the student that was just created.
     const searchInput = document.getElementById("searchStudent");
@@ -1929,7 +1935,627 @@ function initFeeChart() {
 
 
 // ===================================
-// 14. START THE DASHBOARD
+// 14. TEACHERS, CLASSES & FEES
+// ===================================
+
+const TEACHER_KEY = "eduportal-teachers";
+const FEE_KEY = "eduportal-fees";
+
+// Enrollment is counted from the roster; capacity is fixed in this demo.
+const CLASS_CAPACITY = 40;
+const CLASS_COUNT = 11;
+
+const AVATAR_VARIANTS = ["blue", "sky", "indigo", "teal", "violet", "amber"];
+
+const defaultTeachers = [
+    {
+        id: "T01",
+        name: "Ayesha Khan",
+        subject: "Mathematics",
+        classOf: "Class 9",
+        contact: "0300 1122334",
+        status: "Active"
+    },
+    {
+        id: "T02",
+        name: "Bilal Ahmed",
+        subject: "Science",
+        classOf: "Class 8",
+        contact: "0301 5566778",
+        status: "Active"
+    },
+    {
+        id: "T03",
+        name: "Sana Malik",
+        subject: "English",
+        classOf: "Class 1",
+        contact: "0302 9988776",
+        status: "Active"
+    },
+    {
+        id: "T04",
+        name: "Usman Raza",
+        subject: "Computer Science",
+        classOf: "Class 10",
+        contact: "0303 4433221",
+        status: "Active"
+    },
+    {
+        id: "T05",
+        name: "Hira Fatima",
+        subject: "Urdu",
+        classOf: "Class 0",
+        contact: "0304 7788990",
+        status: "Active"
+    },
+    {
+        id: "T06",
+        name: "Kamran Iqbal",
+        subject: "Physical Education",
+        classOf: "",
+        contact: "0305 2211334",
+        status: "On leave"
+    }
+];
+
+let teachers = [];
+let feeRecords = [];
+
+function readStore(key, fallback) {
+    try {
+        const raw = localStorage.getItem(key);
+        return raw === null ? fallback : JSON.parse(raw);
+    } catch (error) {
+        return fallback;
+    }
+}
+
+function writeStore(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+        console.warn("Could not save " + key + ".", error);
+    }
+}
+
+function initialsFor(name) {
+    return String(name || "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(function (part) {
+            return part.charAt(0).toUpperCase();
+        })
+        .join("");
+}
+
+function saveTeachers() {
+    writeStore(TEACHER_KEY, teachers);
+}
+
+function loadTeachers() {
+    const stored = readStore(TEACHER_KEY, null);
+
+    if (Array.isArray(stored)) {
+        teachers = stored;
+        return;
+    }
+
+    teachers = defaultTeachers.slice();
+    saveTeachers();
+}
+
+// Fees ------------------------------------------------------------------
+
+function feeAmountForClass(className) {
+    const grade = Number(String(className).replace(/[^0-9]/g, ""));
+
+    if (grade >= 8) {
+        return 1800;
+    }
+
+    if (grade >= 4) {
+        return 1500;
+    }
+
+    return 1200;
+}
+
+function dueDateFromNow(days) {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+
+    return toDateInputValue(date);
+}
+
+function saveFees() {
+    writeStore(FEE_KEY, feeRecords);
+}
+
+function loadFees() {
+    const stored = readStore(FEE_KEY, null);
+    feeRecords = Array.isArray(stored) ? stored : [];
+}
+
+// Keeps exactly one invoice per student, following the roster.
+function syncFeeRecords() {
+    const roster = readStudentRows();
+    const existing = {};
+
+    feeRecords.forEach(function (record) {
+        existing[record.studentID] = record;
+    });
+
+    let highest = 1000;
+
+    feeRecords.forEach(function (record) {
+        const match = /^INV-(\d+)$/.exec(record.invoice || "");
+
+        if (match) {
+            highest = Math.max(highest, Number(match[1]));
+        }
+    });
+
+    feeRecords = roster.map(function (student) {
+        const record = existing[student.id];
+
+        if (record) {
+            record.name = student.name;
+            record.studentClass = student.studentClass;
+            return record;
+        }
+
+        highest++;
+
+        return {
+            studentID: student.id,
+            name: student.name,
+            studentClass: student.studentClass,
+            invoice: "INV-" + highest,
+            amount: feeAmountForClass(student.studentClass),
+            due: dueDateFromNow(14),
+            status: highest % 2 === 0 ? "Paid" : "Due"
+        };
+    });
+
+    saveFees();
+}
+
+// Teachers ----------------------------------------------------------------
+
+function renderTeachers() {
+    const body = document.getElementById("teacherList");
+
+    if (!body) {
+        return;
+    }
+
+    body.innerHTML = "";
+
+    if (teachers.length === 0) {
+        const emptyRow = body.insertRow();
+        emptyRow.className = "empty-row";
+        emptyRow.insertCell(0).colSpan = 6;
+        emptyRow.cells[0].textContent = "No teachers yet. Use Add teacher to create the first record.";
+    }
+
+    teachers.forEach(function (teacher, index) {
+        const row = body.insertRow();
+
+        const personCell = row.insertCell(0);
+        const person = document.createElement("div");
+        person.className = "person";
+
+        const avatar = document.createElement("span");
+        avatar.className = "person-avatar " + AVATAR_VARIANTS[index % AVATAR_VARIANTS.length];
+        avatar.textContent = initialsFor(teacher.name);
+
+        const identity = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = teacher.name;
+        const code = document.createElement("small");
+        code.textContent = teacher.id;
+        identity.appendChild(name);
+        identity.appendChild(code);
+
+        person.appendChild(avatar);
+        person.appendChild(identity);
+        personCell.appendChild(person);
+
+        row.insertCell(1).textContent = teacher.subject;
+
+        const classCell = row.insertCell(2);
+
+        if (teacher.classOf) {
+            classCell.textContent = teacher.classOf;
+        } else {
+            const pill = document.createElement("span");
+            pill.className = "status inactive";
+            pill.textContent = "Not assigned";
+            classCell.appendChild(pill);
+        }
+
+        row.insertCell(3).textContent = teacher.contact;
+
+        const statusCell = row.insertCell(4);
+        const status = document.createElement("span");
+        status.className = teacher.status === "Active" ? "status present" : "status pending";
+        status.textContent = teacher.status;
+        statusCell.appendChild(status);
+
+        const actionCell = row.insertCell(5);
+        actionCell.className = "actions";
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "delete-btn";
+        removeButton.textContent = "Remove";
+        removeButton.onclick = function () {
+            deleteTeacher(teacher.id);
+        };
+        actionCell.appendChild(removeButton);
+    });
+
+    const chip = document.getElementById("teacherTotalChip");
+
+    if (chip) {
+        chip.textContent = teachers.length + (teachers.length === 1 ? " teacher" : " teachers");
+    }
+}
+
+function deleteTeacher(id) {
+    const teacher = teachers.find(function (item) {
+        return item.id === id;
+    });
+
+    if (!teacher) {
+        return;
+    }
+
+    if (!confirm("Remove " + teacher.name + " from the staff list?")) {
+        return;
+    }
+
+    teachers = teachers.filter(function (item) {
+        return item.id !== id;
+    });
+
+    saveTeachers();
+    renderTeachers();
+    renderClasses();
+
+    showToast(teacher.name + " was removed from the staff list.");
+}
+
+// Classes -----------------------------------------------------------------
+
+function renderClasses() {
+    const grid = document.getElementById("classGrid");
+
+    if (!grid) {
+        return;
+    }
+
+    const counts = {};
+
+    readStudentRows().forEach(function (student) {
+        counts[student.studentClass] = (counts[student.studentClass] || 0) + 1;
+    });
+
+    grid.innerHTML = "";
+
+    for (let grade = 0; grade < CLASS_COUNT; grade++) {
+        const className = "Class " + grade;
+        const enrolled = counts[className] || 0;
+        const teacher = teachers.find(function (item) {
+            return item.classOf === className;
+        });
+        const percent = Math.min(Math.round((enrolled / CLASS_CAPACITY) * 100), 100);
+
+        const card = document.createElement("article");
+        card.className = "class-card";
+
+        const head = document.createElement("div");
+        head.className = "class-card-head";
+
+        const title = document.createElement("strong");
+        title.textContent = className;
+
+        const room = document.createElement("span");
+        room.className = "module-chip";
+        room.textContent = "Room " + (100 + grade);
+
+        head.appendChild(title);
+        head.appendChild(room);
+
+        const meta = document.createElement("p");
+        meta.className = "class-card-meta";
+        meta.textContent = teacher ? teacher.name + " · " + teacher.subject : "No class teacher assigned";
+
+        const bar = document.createElement("div");
+        bar.className = "capacity-bar";
+        bar.setAttribute("role", "img");
+        bar.setAttribute("aria-label", className + " is " + percent + "% full");
+
+        const fill = document.createElement("span");
+        fill.style.width = percent + "%";
+
+        if (percent >= 90) {
+            fill.classList.add("full");
+        } else if (percent >= 60) {
+            fill.classList.add("busy");
+        }
+
+        bar.appendChild(fill);
+
+        const foot = document.createElement("div");
+        foot.className = "class-card-foot";
+
+        const count = document.createElement("span");
+        count.textContent = enrolled + " / " + CLASS_CAPACITY + " students";
+
+        const rate = document.createElement("span");
+        rate.className = "class-card-percent";
+        rate.textContent = percent + "% full";
+
+        foot.appendChild(count);
+        foot.appendChild(rate);
+
+        card.appendChild(head);
+        card.appendChild(meta);
+        card.appendChild(bar);
+        card.appendChild(foot);
+        grid.appendChild(card);
+    }
+
+    const chip = document.getElementById("classTotalChip");
+
+    if (chip) {
+        chip.textContent = CLASS_COUNT + " classes";
+    }
+}
+
+// Fee ledger --------------------------------------------------------------
+
+function renderFees() {
+    const body = document.getElementById("feeList");
+
+    if (!body) {
+        return;
+    }
+
+    body.innerHTML = "";
+
+    if (feeRecords.length === 0) {
+        const emptyRow = body.insertRow();
+        emptyRow.className = "empty-row";
+        emptyRow.insertCell(0).colSpan = 7;
+        emptyRow.cells[0].textContent = "No invoices yet. Register a student to generate the first one.";
+    }
+
+    feeRecords.forEach(function (record) {
+        const row = body.insertRow();
+
+        row.insertCell(0).textContent = record.invoice;
+        row.insertCell(1).textContent = record.name;
+        row.insertCell(2).textContent = record.studentClass;
+        row.insertCell(3).textContent = "$" + formatNumber(record.amount);
+        row.insertCell(4).textContent = record.due;
+
+        const statusCell = row.insertCell(5);
+        const status = document.createElement("span");
+        status.className = record.status === "Paid" ? "status present" : "status pending";
+        status.textContent = record.status;
+        statusCell.appendChild(status);
+
+        const actionCell = row.insertCell(6);
+        actionCell.className = "actions";
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = record.status === "Paid" ? "absent-btn" : "present-btn";
+        toggle.textContent = record.status === "Paid" ? "Mark due" : "Mark paid";
+        toggle.onclick = function () {
+            toggleFeeStatus(record.studentID);
+        };
+        actionCell.appendChild(toggle);
+    });
+
+    updateFeeSummary();
+}
+
+function toggleFeeStatus(studentID) {
+    const record = feeRecords.find(function (item) {
+        return item.studentID === studentID;
+    });
+
+    if (!record) {
+        return;
+    }
+
+    record.status = record.status === "Paid" ? "Due" : "Paid";
+    record.paidOn = record.status === "Paid" ? toDateInputValue(new Date()) : "";
+
+    saveFees();
+    renderFees();
+
+    showToast(record.invoice + " marked as " + record.status.toLowerCase() + ".");
+}
+
+function updateFeeSummary() {
+    let collected = 0;
+    let outstanding = 0;
+    let defaulters = 0;
+
+    feeRecords.forEach(function (record) {
+        if (record.status === "Paid") {
+            collected += record.amount;
+        } else {
+            outstanding += record.amount;
+            defaulters++;
+        }
+    });
+
+    const collectedElement = document.getElementById("feeCollected");
+    const outstandingElement = document.getElementById("feeOutstanding");
+    const defaultersElement = document.getElementById("feeDefaulters");
+
+    if (collectedElement) {
+        collectedElement.textContent = "$" + formatNumber(collected);
+    }
+
+    if (outstandingElement) {
+        outstandingElement.textContent = "$" + formatNumber(outstanding);
+    }
+
+    if (defaultersElement) {
+        defaultersElement.textContent = formatNumber(defaulters);
+    }
+}
+
+// Called after any roster change so the class counts and ledger stay honest.
+function refreshRosterModules() {
+    syncFeeRecords();
+    renderClasses();
+    renderFees();
+}
+
+// Teacher form ------------------------------------------------------------
+
+const TEACHER_FIELDS = ["teacherName", "teacherSubject", "teacherClass", "teacherContact"];
+
+function openTeacherForm() {
+    TEACHER_FIELDS.forEach(function (fieldID) {
+        setFieldError(fieldID, "");
+    });
+
+    document.getElementById("teacherModal").style.display = "flex";
+
+    const nameField = document.getElementById("teacherName");
+
+    if (nameField) {
+        nameField.focus();
+    }
+}
+
+function closeTeacherForm() {
+    document.getElementById("teacherModal").style.display = "none";
+}
+
+function saveTeacher() {
+    const name = document.getElementById("teacherName").value.trim();
+    const subject = document.getElementById("teacherSubject").value;
+    const classOf = document.getElementById("teacherClass").value;
+    const contact = document.getElementById("teacherContact").value.trim();
+
+    let firstInvalid = null;
+
+    function check(fieldID, isValid, message) {
+        if (setFieldError(fieldID, isValid ? "" : message) && !firstInvalid) {
+            firstInvalid = document.getElementById(fieldID);
+        }
+    }
+
+    check(
+        "teacherName",
+        name.length >= 3 && NAME_PATTERN.test(name),
+        name === "" ? "Enter the teacher's name." : "Use at least 3 letters, no numbers."
+    );
+
+    check("teacherSubject", subject !== "", "Select a subject.");
+
+    // One class teacher per class; leaving this empty is allowed.
+    const taken = classOf !== "" && teachers.some(function (item) {
+        return item.classOf === classOf;
+    });
+
+    check("teacherClass", !taken, taken ? classOf + " already has a class teacher." : "");
+
+    check(
+        "teacherContact",
+        /^\+?\d{10,15}$/.test(contact.replace(/[\s-]/g, "")),
+        contact === "" ? "Enter a contact number." : "Use 10 to 15 digits."
+    );
+
+    if (firstInvalid) {
+        showToast("Please correct the highlighted fields.");
+        firstInvalid.focus();
+        return;
+    }
+
+    let highest = 0;
+
+    teachers.forEach(function (teacher) {
+        const match = /^T(\d+)$/.exec(teacher.id);
+
+        if (match) {
+            highest = Math.max(highest, Number(match[1]));
+        }
+    });
+
+    teachers.push({
+        id: "T" + String(highest + 1).padStart(2, "0"),
+        name: name,
+        subject: subject,
+        classOf: classOf,
+        contact: contact,
+        status: "Active"
+    });
+
+    saveTeachers();
+    renderTeachers();
+    renderClasses();
+
+    TEACHER_FIELDS.forEach(function (fieldID) {
+        const field = document.getElementById(fieldID);
+
+        if (field) {
+            field.value = "";
+        }
+    });
+
+    closeTeacherForm();
+    showToast(name + " was added to the staff list.");
+}
+
+function initModules() {
+    loadTeachers();
+    loadFees();
+
+    // Fees follow the roster, so they are matched up after the roster loads.
+    syncFeeRecords();
+
+    renderTeachers();
+    renderClasses();
+    renderFees();
+
+    const exportButton = document.getElementById("feeExportBtn");
+
+    if (exportButton) {
+        exportButton.addEventListener("click", function () {
+            showToast("The fee ledger export is a preview in this demo build.");
+        });
+    }
+
+    TEACHER_FIELDS.forEach(function (fieldID) {
+        const field = document.getElementById(fieldID);
+
+        if (!field) {
+            return;
+        }
+
+        const handler = function () {
+            setFieldError(fieldID, "");
+        };
+
+        field.addEventListener("input", handler);
+        field.addEventListener("change", handler);
+    });
+}
+
+
+// ===================================
+// 15. START THE DASHBOARD
 // ===================================
 
 function initDashboard() {
@@ -1958,6 +2584,9 @@ function initDashboard() {
     displayAttendancePercentage();
 
     updateAttendanceSummary();
+
+    // Modules read the roster, so they start after it has been restored.
+    initModules();
 
     let attendanceDate = document.getElementById("attendanceDate");
 

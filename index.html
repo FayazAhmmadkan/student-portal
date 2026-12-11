@@ -1094,6 +1094,121 @@
 
                 </section>
 
+                <!-- ================================
+                     Teachers module
+                ================================= -->
+                <section class="panel" id="teachers">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>Teachers</h2>
+                            <p>Subject teachers and the class each one leads</p>
+                        </div>
+
+                        <div class="panel-actions">
+                            <span class="module-chip" id="teacherTotalChip">0 teachers</span>
+                            <button class="btn btn-primary btn-sm" type="button" onclick="openTeacherForm()">
+                                Add teacher
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="data-table module-table">
+                            <thead>
+                                <tr>
+                                    <th>Teacher</th>
+                                    <th>Subject</th>
+                                    <th>Class teacher of</th>
+                                    <th>Contact</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="teacherList"></tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+                <!-- ================================
+                     Classes module
+                ================================= -->
+                <section class="panel" id="classes">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>Classes</h2>
+                            <p>Enrollment against capacity, counted from the student records</p>
+                        </div>
+
+                        <div class="panel-actions">
+                            <span class="module-chip" id="classTotalChip">0 classes</span>
+                        </div>
+                    </div>
+
+                    <div class="class-grid" id="classGrid"></div>
+
+                </section>
+
+                <!-- ================================
+                     Fee management module
+                ================================= -->
+                <section class="panel" id="fees">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>Fee Management</h2>
+                            <p>One invoice per student, generated from the roster</p>
+                        </div>
+
+                        <div class="panel-actions">
+                            <button class="btn btn-ghost btn-sm" type="button" id="feeExportBtn">
+                                Export ledger
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="fee-summary">
+
+                        <div class="fee-card">
+                            <span>Collected</span>
+                            <strong id="feeCollected">$0</strong>
+                        </div>
+
+                        <div class="fee-card">
+                            <span>Outstanding</span>
+                            <strong id="feeOutstanding">$0</strong>
+                        </div>
+
+                        <div class="fee-card">
+                            <span>Defaulters</span>
+                            <strong id="feeDefaulters">0</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="data-table module-table">
+                            <thead>
+                                <tr>
+                                    <th>Invoice</th>
+                                    <th>Student</th>
+                                    <th>Class</th>
+                                    <th>Amount</th>
+                                    <th>Due date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="feeList"></tbody>
+                        </table>
+                    </div>
+
+                </section>
+
                 <footer>
                     © 2026 EduPortal | School Management System
                 </footer>
@@ -1187,6 +1302,62 @@
             <div class="modal-buttons">
                 <button type="button" onclick="saveRegisteredStudent()">Register Student</button>
                 <button type="button" onclick="closeRegistrationForm()">Cancel</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================================
+         Add Teacher Modal
+    ================================= -->
+    <div id="teacherModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="teacherTitle">
+
+        <div class="modal-content">
+
+            <h2 id="teacherTitle">Add Teacher</h2>
+
+            <label for="teacherName">Full Name</label>
+            <input type="text" id="teacherName" placeholder="Enter full name" autocomplete="off">
+            <p class="field-error" id="teacherNameError" role="alert"></p>
+
+            <label for="teacherSubject">Subject</label>
+            <select id="teacherSubject">
+                <option value="">Select subject</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Science">Science</option>
+                <option value="English">English</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Urdu">Urdu</option>
+                <option value="Social Studies">Social Studies</option>
+                <option value="Art">Art</option>
+                <option value="Physical Education">Physical Education</option>
+            </select>
+            <p class="field-error" id="teacherSubjectError" role="alert"></p>
+
+            <label for="teacherClass">Class teacher of</label>
+            <select id="teacherClass">
+                <option value="">No class assigned</option>
+                <option value="Class 0">Class 0</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+            </select>
+            <p class="field-error" id="teacherClassError" role="alert"></p>
+
+            <label for="teacherContact">Contact Number</label>
+            <input type="tel" id="teacherContact" placeholder="Enter contact number" inputmode="tel" autocomplete="off">
+            <p class="field-error" id="teacherContactError" role="alert"></p>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveTeacher()">Add teacher</button>
+                <button type="button" onclick="closeTeacherForm()">Cancel</button>
             </div>
 
         </div>
