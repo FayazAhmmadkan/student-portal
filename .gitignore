@@ -1,0 +1,7 @@
+# Qoder IDE session cache
+.qoder/
+
+# Operating system / editor noise
+Thumbs.db
+.DS_Store
+desktop.ini

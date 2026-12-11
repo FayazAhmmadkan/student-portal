@@ -1,0 +1,1250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f2145">
+    <meta name="description"
+        content="EduPortal is a modern school management portal for students, teachers, classes, attendance and fee management.">
+    <title>Dashboard · EduPortal School Management</title>
+    <link rel="stylesheet" href="Style.css">
+
+    <!-- Apply the saved colour theme before first paint to avoid a flash -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("eduportal-theme");
+                var systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+                document.documentElement.dataset.theme = saved || (systemDark ? "dark" : "light");
+            } catch (error) {
+                document.documentElement.dataset.theme = "light";
+            }
+        })();
+    </script>
+</head>
+
+<body>
+
+    <div class="app-shell">
+
+        <!-- ================================
+             Sidebar
+        ================================= -->
+        <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+
+            <div class="sidebar-brand">
+                <a class="brand" href="#dashboard">
+                    <span class="brand-mark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M22 10 12 5 2 10l10 5 10-5Z"></path>
+                            <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"></path>
+                        </svg>
+                    </span>
+                    <span class="brand-text">
+                        <strong>EduPortal</strong>
+                        <small>School Management</small>
+                    </span>
+                </a>
+
+                <button class="icon-btn sidebar-toggle" id="sidebarToggle" type="button"
+                    aria-label="Collapse sidebar" aria-expanded="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m14 6-6 6 6 6"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn sidebar-close" id="sidebarClose" type="button" aria-label="Close navigation">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+
+                <p class="nav-label">Main</p>
+
+                <a href="#dashboard" class="nav-link active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+                        <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+                        <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+                        <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+                    </svg>
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="#students" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                    <span>Students</span>
+                </a>
+
+                <a href="#teachers" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="m16 11 2 2 4-4"></path>
+                    </svg>
+                    <span>Teachers</span>
+                </a>
+
+                <a href="#classes" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m12 2 9 5-9 5-9-5 9-5Z"></path>
+                        <path d="m3 12 9 5 9-5"></path>
+                        <path d="m3 17 9 5 9-5"></path>
+                    </svg>
+                    <span>Classes</span>
+                </a>
+
+                <p class="nav-label">Academics</p>
+
+                <a href="#attendance" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                        <path d="M8 2v4M16 2v4M3 10h18"></path>
+                        <path d="m9 15 2 2 4-4"></path>
+                    </svg>
+                    <span>Attendance</span>
+                </a>
+
+                <a href="#examinations" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="8" y="2" width="8" height="4" rx="1"></rect>
+                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                        <path d="m9 14 2 2 4-4"></path>
+                    </svg>
+                    <span>Examinations</span>
+                </a>
+
+                <a href="#fees" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+                        <path d="M2 10h20"></path>
+                        <path d="M6 15h3"></path>
+                    </svg>
+                    <span>Fee Management</span>
+                </a>
+
+                <a href="#settings" class="nav-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"></path>
+                    </svg>
+                    <span>Settings</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-foot">
+
+                <div class="session-card">
+                    <span class="session-label">Current session</span>
+                    <strong>2025 – 2026</strong>
+                    <small>Term 2 · 42 days left</small>
+                </div>
+
+                <div class="logout">
+                    <a href="#logout" class="nav-link logout-link">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <path d="m16 17 5-5-5-5"></path>
+                            <path d="M21 12H9"></path>
+                        </svg>
+                        <span>Logout</span>
+                    </a>
+                </div>
+
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+        <!-- ================================
+             Main Content
+        ================================= -->
+        <main class="main" id="dashboard">
+
+            <!-- Top Navigation Bar -->
+            <header class="topbar">
+
+                <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Open navigation"
+                    aria-controls="sidebar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" aria-hidden="true">
+                        <path d="M3 6h18M3 12h18M3 18h18"></path>
+                    </svg>
+                </button>
+
+                <nav class="breadcrumbs" aria-label="Breadcrumb">
+                    <a href="#dashboard">Home</a>
+                    <span class="crumb-sep" aria-hidden="true">/</span>
+                    <span class="crumb-current" aria-current="page">Dashboard</span>
+                </nav>
+
+                <div class="topbar-search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle>
+                        <path d="m20 20-3.5-3.5"></path>
+                    </svg>
+                    <input type="search" id="globalSearch" placeholder="Search students, classes, invoices…"
+                        aria-label="Search the portal">
+                </div>
+
+                <div class="topbar-actions">
+
+                    <span class="term-chip">Academic Year 2025 – 26</span>
+
+                    <button class="icon-btn theme-toggle" id="themeToggle" type="button"
+                        aria-label="Switch to dark mode" aria-pressed="false">
+                        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"></path>
+                        </svg>
+                        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"></path>
+                        </svg>
+                    </button>
+
+                    <button class="icon-btn has-dot" id="notificationsBtn" type="button"
+                        aria-label="Notifications">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.7 21a2 2 0 0 1-3.4 0"></path>
+                        </svg>
+                    </button>
+
+                    <button class="icon-btn" id="messagesBtn" type="button" aria-label="Messages">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+                            <path d="m2 7 10 6 10-6"></path>
+                        </svg>
+                    </button>
+
+                    <div class="profile">
+                        <div class="avatar">A</div>
+                        <div class="profile-text">
+                            <strong>Admin</strong>
+                            <small>Principal</small>
+                        </div>
+                        <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"></path>
+                        </svg>
+                    </div>
+
+                </div>
+            </header>
+
+            <div class="page-body">
+
+                <!-- Page Heading -->
+                <div class="page-head">
+                    <div>
+                        <h1>Dashboard</h1>
+                        <p>Welcome back, Admin — here is what is happening at EduPortal today.
+                            <span class="page-date" id="todayDate"></span>
+                        </p>
+                    </div>
+
+                    <div class="page-actions">
+                        <button class="btn btn-ghost" type="button" id="exportBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 3v12"></path>
+                                <path d="m7 10 5 5 5-5"></path>
+                                <path d="M5 21h14"></path>
+                            </svg>
+                            Export report
+                        </button>
+
+                        <button class="btn btn-primary" type="button" onclick="openRegistrationForm()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" aria-hidden="true">
+                                <path d="M12 5v14M5 12h14"></path>
+                            </svg>
+                            Register new student
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick actions -->
+                <section class="quick-actions" aria-label="Quick actions">
+
+                    <button class="quick-action" type="button" onclick="openRegistrationForm()">
+                        <span class="quick-action-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="9" cy="7" r="4"></circle>
+                                <path d="M19 8v6M22 11h-6"></path>
+                            </svg>
+                        </span>
+                        <span class="quick-action-text">
+                            <strong>Register student</strong>
+                            <small>New admission</small>
+                        </span>
+                    </button>
+
+                    <button class="quick-action" type="button" id="quickAttendance">
+                        <span class="quick-action-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                                <path d="M8 2v4M16 2v4M3 10h18"></path>
+                                <path d="m9 15 2 2 4-4"></path>
+                            </svg>
+                        </span>
+                        <span class="quick-action-text">
+                            <strong>Mark attendance</strong>
+                            <small>Daily register</small>
+                        </span>
+                    </button>
+
+                    <button class="quick-action" type="button" id="quickFee">
+                        <span class="quick-action-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="2" y="6" width="20" height="13" rx="3"></rect>
+                                <path d="M2 11h20"></path>
+                                <circle cx="12" cy="15" r="1.4"></circle>
+                            </svg>
+                        </span>
+                        <span class="quick-action-text">
+                            <strong>Collect fee</strong>
+                            <small>Record a payment</small>
+                        </span>
+                    </button>
+
+                    <button class="quick-action" type="button" id="quickNotice">
+                        <span class="quick-action-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m3 11 18-7-7 18-2.5-7.5L3 11Z"></path>
+                            </svg>
+                        </span>
+                        <span class="quick-action-text">
+                            <strong>Publish notice</strong>
+                            <small>Notify parents</small>
+                        </span>
+                    </button>
+
+                </section>
+
+                <!-- Statistics Cards -->
+                <section class="stats" aria-label="School statistics">
+
+                    <article class="stat-card students">
+                        <div class="stat-top">
+                            <span class="stat-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                            </span>
+                            <span class="stat-trend up">+4.6%</span>
+                        </div>
+                        <h3>Total Students</h3>
+                        <h2 id="studentCount" data-count="1250">0</h2>
+                        <p>Active students enrolled</p>
+                    </article>
+
+                    <article class="stat-card teachers">
+                        <div class="stat-top">
+                            <span class="stat-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="m16 11 2 2 4-4"></path>
+                                </svg>
+                            </span>
+                            <span class="stat-trend up">+2.1%</span>
+                        </div>
+                        <h3>Total Teachers</h3>
+                        <h2 id="teacherCount" data-count="85">0</h2>
+                        <p>Teaching staff on campus</p>
+                    </article>
+
+                    <article class="stat-card classes">
+                        <div class="stat-top">
+                            <span class="stat-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m12 2 9 5-9 5-9-5 9-5Z"></path>
+                                    <path d="m3 12 9 5 9-5"></path>
+                                    <path d="m3 17 9 5 9-5"></path>
+                                </svg>
+                            </span>
+                            <span class="stat-trend neutral">3 new</span>
+                        </div>
+                        <h3>Total Classes</h3>
+                        <h2 id="classCount" data-count="32">0</h2>
+                        <p>Active class sections</p>
+                    </article>
+
+                    <article class="stat-card revenue">
+                        <div class="stat-top">
+                            <span class="stat-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="2" y="6" width="20" height="13" rx="3"></rect>
+                                    <path d="M2 11h20"></path>
+                                    <circle cx="12" cy="15" r="1.4"></circle>
+                                </svg>
+                            </span>
+                            <span class="stat-trend up">+8.3%</span>
+                        </div>
+                        <h3>Total Revenue</h3>
+                        <h2 id="revenueValue" data-count="284500" data-prefix="$">$0</h2>
+                        <p>Collected this academic year</p>
+                    </article>
+
+                </section>
+
+                <!-- Secondary highlights (kept from the original dashboard) -->
+                <section class="quick-stats" aria-label="Daily highlights">
+
+                    <div class="quick-item">
+                        <span class="quick-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"></path>
+                                <path d="M22 4 12 14l-3-3"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <p class="quick-label">Today's Attendance</p>
+                            <strong>94.4%</strong>
+                        </div>
+                    </div>
+
+                    <div class="quick-item">
+                        <span class="quick-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="7" r="3.4"></circle>
+                                <path d="M4.5 21a7.5 7.5 0 0 1 15 0"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <p class="quick-label">Total School Staff</p>
+                            <strong>5</strong>
+                        </div>
+                    </div>
+
+                    <div class="quick-item">
+                        <span class="quick-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 17V8M9 17V5M15 17v-6M21 17v-9"></path>
+                            </svg>
+                        </span>
+                        <div>
+                            <p class="quick-label">Fee Collection Rate</p>
+                            <strong>87.5%</strong>
+                        </div>
+                    </div>
+
+                </section>
+
+                <!-- Charts -->
+                <section class="charts" aria-label="Analytics">
+
+                    <article class="panel chart-panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Student Enrollment</h2>
+                                <p>New admissions per month · 2025 – 26</p>
+                            </div>
+
+                            <div class="segmented" role="group" aria-label="Choose enrollment range">
+                                <button class="seg-btn is-active" type="button" data-range="year">Year</button>
+                                <button class="seg-btn" type="button" data-range="term">Term</button>
+                            </div>
+                        </div>
+
+                        <div class="chart-legend">
+                            <span class="legend-item"><i class="dot admissions"></i>Admissions</span>
+                            <span class="legend-item"><i class="dot target"></i>Target</span>
+                        </div>
+
+                        <div class="chart-wrap" id="enrollmentWrap">
+                            <canvas id="enrollmentChart" role="img"
+                                aria-label="Line chart of monthly student enrollment compared to target"></canvas>
+                            <div class="chart-tooltip" id="enrollmentTooltip" aria-hidden="true"></div>
+                        </div>
+
+                        <div class="chart-foot">
+                            <div class="chart-metric">
+                                <strong>+148</strong>
+                                <span>net new students this year</span>
+                            </div>
+                            <div class="chart-metric">
+                                <strong>11.8%</strong>
+                                <span>growth vs last year</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel chart-panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Attendance Overview</h2>
+                                <p>Today · all classes</p>
+                            </div>
+                            <span class="badge badge-soft">Live</span>
+                        </div>
+
+                        <div class="donut-layout">
+
+                            <div class="donut-wrap">
+                                <canvas id="attendanceChart" role="img"
+                                    aria-label="Donut chart showing present, late and absent students today"></canvas>
+                                <div class="donut-center" aria-hidden="true">
+                                    <strong>94.4%</strong>
+                                    <span>present</span>
+                                </div>
+                            </div>
+
+                            <ul class="donut-legend">
+                                <li>
+                                    <i class="dot present-dot"></i>
+                                    <span>Present</span>
+                                    <strong>1,177</strong>
+                                </li>
+                                <li>
+                                    <i class="dot late-dot"></i>
+                                    <span>Late</span>
+                                    <strong>58</strong>
+                                </li>
+                                <li>
+                                    <i class="dot absent-dot"></i>
+                                    <span>Absent</span>
+                                    <strong>12</strong>
+                                </li>
+                            </ul>
+
+                        </div>
+
+                        <div class="chart-foot">
+                            <div class="chart-metric">
+                                <strong>1,247</strong>
+                                <span>students marked today</span>
+                            </div>
+                            <div class="chart-metric">
+                                <strong>+1.2%</strong>
+                                <span>vs yesterday</span>
+                            </div>
+                        </div>
+                    </article>
+
+                </section>
+
+                <!-- Fee collection & class attendance -->
+                <section class="analytics-row" aria-label="Finance and attendance insights">
+
+                    <article class="panel chart-panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Fee Collection</h2>
+                                <p>Collected vs outstanding · last 6 months</p>
+                            </div>
+                            <span class="badge badge-soft">87.5% collected</span>
+                        </div>
+
+                        <div class="chart-legend">
+                            <span class="legend-item"><i class="dot collected"></i>Collected</span>
+                            <span class="legend-item"><i class="dot outstanding"></i>Outstanding</span>
+                        </div>
+
+                        <div class="chart-wrap chart-wrap-sm" id="feeWrap">
+                            <canvas id="feeChart" role="img"
+                                aria-label="Bar chart of collected and outstanding fees per month"></canvas>
+                        </div>
+
+                        <div class="chart-foot">
+                            <div class="chart-metric">
+                                <strong>$267k</strong>
+                                <span>collected this term</span>
+                            </div>
+                            <div class="chart-metric">
+                                <strong>$46k</strong>
+                                <span>outstanding balance</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Class Attendance</h2>
+                                <p>Present rate today by class</p>
+                            </div>
+                            <button class="btn btn-ghost btn-sm" type="button" id="classAttendanceBtn">
+                                Details
+                            </button>
+                        </div>
+
+                        <ul class="class-list">
+                            <li>
+                                <span class="class-name">Class 10 · A <small class="class-count">38 / 40</small></span>
+                                <span class="class-rate high">95%</span>
+                                <div class="class-bar"><span style="width: 95%"></span></div>
+                            </li>
+                            <li>
+                                <span class="class-name">Class 9 · B <small class="class-count">36 / 42</small></span>
+                                <span class="class-rate mid">86%</span>
+                                <div class="class-bar"><span style="width: 86%"></span></div>
+                            </li>
+                            <li>
+                                <span class="class-name">Class 8 · A <small class="class-count">41 / 45</small></span>
+                                <span class="class-rate high">91%</span>
+                                <div class="class-bar"><span style="width: 91%"></span></div>
+                            </li>
+                            <li>
+                                <span class="class-name">Class 7 · C <small class="class-count">33 / 44</small></span>
+                                <span class="class-rate low">75%</span>
+                                <div class="class-bar"><span style="width: 75%"></span></div>
+                            </li>
+                            <li>
+                                <span class="class-name">Class 6 · A <small class="class-count">39 / 41</small></span>
+                                <span class="class-rate high">95%</span>
+                                <div class="class-bar"><span style="width: 95%"></span></div>
+                            </li>
+                        </ul>
+                    </article>
+
+                </section>
+
+                <!-- Recent Students -->
+                <section class="panel recent-panel" aria-label="Recent students">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Recent Students</h2>
+                            <p>Latest admissions across all classes</p>
+                        </div>
+
+                        <div class="panel-actions">
+                            <button class="btn btn-ghost btn-sm" type="button" id="recentExportBtn">
+                                Export
+                            </button>
+                            <button class="btn btn-primary btn-sm" type="button" onclick="openRegistrationForm()">
+                                Add student
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="data-table recent-table">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Student ID</th>
+                                    <th>Class</th>
+                                    <th>Guardian</th>
+                                    <th>Enrolled</th>
+                                    <th>Attendance</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="person-avatar blue">ME</span>
+                                            <div>
+                                                <strong>M. Essa</strong>
+                                                <small>m.essa@school.edu</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>ST001</td>
+                                    <td>Class 1</td>
+                                    <td>Imran Essa</td>
+                                    <td>12 Nov 2025</td>
+                                    <td>
+                                        <div class="progress"><span style="width: 95%"></span></div>
+                                        <small class="progress-value">95%</small>
+                                    </td>
+                                    <td><span class="status present">Active</span></td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="person-avatar sky">MA</span>
+                                            <div>
+                                                <strong>M. Arham</strong>
+                                                <small>m.arham@school.edu</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>ST002</td>
+                                    <td>Class 0</td>
+                                    <td>Adnan Arham</td>
+                                    <td>18 Nov 2025</td>
+                                    <td>
+                                        <div class="progress"><span style="width: 75%"></span></div>
+                                        <small class="progress-value">75%</small>
+                                    </td>
+                                    <td><span class="status present">Active</span></td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="person-avatar indigo">MAB</span>
+                                            <div>
+                                                <strong>M. Abdullah</strong>
+                                                <small>m.abdullah@school.edu</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>ST003</td>
+                                    <td>Class 1</td>
+                                    <td>Yasir Abdullah</td>
+                                    <td>21 Nov 2025</td>
+                                    <td>
+                                        <div class="progress"><span style="width: 95%"></span></div>
+                                        <small class="progress-value">95%</small>
+                                    </td>
+                                    <td><span class="status present">Active</span></td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="person-avatar teal">FA</span>
+                                            <div>
+                                                <strong>Fattima</strong>
+                                                <small>fattima@school.edu</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>ST004</td>
+                                    <td>Class 0</td>
+                                    <td>Saad Fattima</td>
+                                    <td>24 Nov 2025</td>
+                                    <td>
+                                        <div class="progress"><span style="width: 60%"></span></div>
+                                        <small class="progress-value">60%</small>
+                                    </td>
+                                    <td><span class="status pending">Review</span></td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="person-avatar violet">AK</span>
+                                            <div>
+                                                <strong>Ayesha Khan</strong>
+                                                <small>a.khan@school.edu</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>ST005</td>
+                                    <td>Class 3</td>
+                                    <td>Tariq Khan</td>
+                                    <td>02 Dec 2025</td>
+                                    <td>
+                                        <div class="progress"><span style="width: 88%"></span></div>
+                                        <small class="progress-value">88%</small>
+                                    </td>
+                                    <td><span class="status present">Active</span></td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div class="person">
+                                            <span class="person-avatar amber">ZA</span>
+                                            <div>
+                                                <strong>Zayn Ahmed</strong>
+                                                <small>z.ahmed@school.edu</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>ST006</td>
+                                    <td>Class 2</td>
+                                    <td>Hamza Ahmed</td>
+                                    <td>05 Dec 2025</td>
+                                    <td>
+                                        <div class="progress"><span style="width: 72%"></span></div>
+                                        <small class="progress-value">72%</small>
+                                    </td>
+                                    <td><span class="status present">Active</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- ================================
+                     Student Records (existing module)
+                ================================= -->
+                <section class="panel records-panel" id="students">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>Student Records</h2>
+                            <p>Search, register, edit and mark daily attendance</p>
+                        </div>
+                    </div>
+
+                    <div class="student-header">
+                        <div class="student-tools">
+                            <div class="field">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                    stroke-linecap="round" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7"></circle>
+                                    <path d="m20 20-3.5-3.5"></path>
+                                </svg>
+                                <input type="text" id="searchStudent" placeholder="Search student..." onkeyup="searchStudent()"
+                                    aria-label="Search students by name">
+                            </div>
+
+                            <button class="btn btn-primary" type="button" onclick="openRegistrationForm()">
+                                Register New Student
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Attendance Management -->
+                    <div class="attendance-section" id="attendance">
+
+                        <div class="attendance-head">
+                            <h2>Student Attendance</h2>
+
+                            <div class="date-field">
+                                <label for="attendanceDate">Attendance date</label>
+                                <input type="date" id="attendanceDate">
+                            </div>
+                        </div>
+
+                        <div class="attendance-summary">
+
+                            <div class="attendance-card">
+                                <h3>Total Students</h3>
+                                <p id="attendanceTotal">0</p>
+                            </div>
+
+                            <div class="attendance-card">
+                                <h3>Present</h3>
+                                <p id="presentCount">0</p>
+                            </div>
+
+                            <div class="attendance-card">
+                                <h3>Absent</h3>
+                                <p id="absentCount">0</p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="table-scroll">
+                        <table id="studentTable" class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Student ID</th>
+                                    <th>Name</th>
+                                    <th>Class</th>
+                                    <th>Attendance</th>
+                                    <th>Today's Attendance</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                    <th>Mark Attendance</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="studentList">
+
+                                <tr>
+                                    <td>ST001</td>
+                                    <td>M. Essa</td>
+                                    <td>Class 1</td>
+                                    <td>95%</td>
+                                    <td>Not marked</td>
+                                    <td><span class="status present">Active</span></td>
+
+                                    <td class="actions">
+                                        <button class="edit-btn" onclick="editStudent(this)">Edit</button>
+                                        <button class="delete-btn" onclick="deleteStudent(this)">Delete</button>
+                                        <button class="edit-btn" onclick="viewStudentProfile(this)">View</button>
+                                    </td>
+
+                                    <td class="actions">
+                                        <button class="present-btn" onclick="markAttendance(this, 'Present')">Present</button>
+                                        <button class="absent-btn" onclick="markAttendance(this, 'Absent')">Absent</button>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>ST002</td>
+                                    <td>M. Arham</td>
+                                    <td>Class 0</td>
+                                    <td>95%</td>
+                                    <td>Not marked</td>
+                                    <td><span class="status present">Active</span></td>
+
+                                    <td class="actions">
+                                        <button class="edit-btn" onclick="editStudent(this)">Edit</button>
+                                        <button class="delete-btn" onclick="deleteStudent(this)">Delete</button>
+                                        <button class="edit-btn" onclick="viewStudentProfile(this)">View</button>
+                                    </td>
+
+                                    <td class="actions">
+                                        <button class="present-btn" onclick="markAttendance(this, 'Present')">Present</button>
+                                        <button class="absent-btn" onclick="markAttendance(this, 'Absent')">Absent</button>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>ST003</td>
+                                    <td>M. Abdullah</td>
+                                    <td>Class 1</td>
+                                    <td>95%</td>
+                                    <td>Not marked</td>
+                                    <td><span class="status present">Active</span></td>
+
+                                    <td class="actions">
+                                        <button class="edit-btn" onclick="editStudent(this)">Edit</button>
+                                        <button class="delete-btn" onclick="deleteStudent(this)">Delete</button>
+                                        <button class="edit-btn" onclick="viewStudentProfile(this)">View</button>
+                                    </td>
+
+                                    <td class="actions">
+                                        <button class="present-btn" onclick="markAttendance(this, 'Present')">Present</button>
+                                        <button class="absent-btn" onclick="markAttendance(this, 'Absent')">Absent</button>
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>ST004</td>
+                                    <td>Fattima</td>
+                                    <td>Class 0</td>
+                                    <td>95%</td>
+                                    <td>Not marked</td>
+                                    <td><span class="status present">Active</span></td>
+
+                                    <td class="actions">
+                                        <button class="edit-btn" onclick="editStudent(this)">Edit</button>
+                                        <button class="delete-btn" onclick="deleteStudent(this)">Delete</button>
+                                        <button class="edit-btn" onclick="viewStudentProfile(this)">View</button>
+                                    </td>
+
+                                    <td class="actions">
+                                        <button class="present-btn" onclick="markAttendance(this, 'Present')">Present</button>
+                                        <button class="absent-btn" onclick="markAttendance(this, 'Absent')">Absent</button>
+                                    </td>
+                                </tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Bottom Sections -->
+                <section class="bottom">
+
+                    <div class="panel timetable-panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Weekly Timetable</h2>
+                                <p>Grade 10 · Section A · Term 2</p>
+                            </div>
+                            <span class="badge badge-soft">Live schedule</span>
+                        </div>
+
+                        <div class="table-scroll">
+                            <table class="timetable">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Time</th>
+                                        <th scope="col">Mon</th>
+                                        <th scope="col">Tue</th>
+                                        <th scope="col">Wed</th>
+                                        <th scope="col">Thu</th>
+                                        <th scope="col">Fri</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <th scope="row">08:00 – 08:45</th>
+                                        <td><span class="subject math">Mathematics</span></td>
+                                        <td><span class="subject science">Science</span></td>
+                                        <td><span class="subject english">English</span></td>
+                                        <td><span class="subject math">Mathematics</span></td>
+                                        <td><span class="subject ict">Computer Lab</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">08:50 – 09:35</th>
+                                        <td><span class="subject english">English</span></td>
+                                        <td><span class="subject math">Mathematics</span></td>
+                                        <td><span class="subject science">Science</span></td>
+                                        <td><span class="subject">Urdu</span></td>
+                                        <td><span class="subject science">Science</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">09:40 – 10:25</th>
+                                        <td><span class="subject science">Science</span></td>
+                                        <td><span class="subject english">English</span></td>
+                                        <td><span class="subject math">Mathematics</span></td>
+                                        <td><span class="subject ict">Computer Lab</span></td>
+                                        <td><span class="subject math">Mathematics</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">10:45 – 11:30</th>
+                                        <td><span class="subject">Urdu</span></td>
+                                        <td><span class="subject ict">Computer Lab</span></td>
+                                        <td><span class="subject">Social Studies</span></td>
+                                        <td><span class="subject english">English</span></td>
+                                        <td><span class="subject">Art</span></td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row">11:35 – 12:20</th>
+                                        <td><span class="subject">Library</span></td>
+                                        <td><span class="subject">Physical Education</span></td>
+                                        <td><span class="subject">Art</span></td>
+                                        <td><span class="subject science">Science Club</span></td>
+                                        <td><span class="subject">Assembly</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Upcoming Events</h2>
+                                <p>School calendar highlights</p>
+                            </div>
+                        </div>
+
+                        <div class="event">
+                            <strong>25 November</strong>
+                            <p>Monthly Examination</p>
+                        </div>
+
+                        <div class="event">
+                            <strong>28 November</strong>
+                            <p>Parent Teacher Meeting</p>
+                        </div>
+
+                        <div class="event">
+                            <strong>05 December</strong>
+                            <p>Annual Sports Day</p>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-head">
+                            <div>
+                                <h2>Announcements</h2>
+                                <p>Notice board for staff and parents</p>
+                            </div>
+                        </div>
+
+                        <div class="announcement">
+                            <span class="feed-dot" aria-hidden="true"></span>
+                            <div>
+                                <h4>School Notice <span class="feed-time">2h ago</span></h4>
+                                <p>Students must submit their assignments before Friday.</p>
+                            </div>
+                        </div>
+
+                        <div class="announcement">
+                            <span class="feed-dot amber" aria-hidden="true"></span>
+                            <div>
+                                <h4>Fee Reminder <span class="feed-time">Yesterday</span></h4>
+                                <p>Please submit monthly fees before the due date.</p>
+                            </div>
+                        </div>
+
+                        <div class="announcement">
+                            <span class="feed-dot green" aria-hidden="true"></span>
+                            <div>
+                                <h4>Sports Day <span class="feed-time">2 days ago</span></h4>
+                                <p>Registrations for the annual sports day close on Monday.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </section>
+
+                <footer>
+                    © 2026 EduPortal | School Management System
+                </footer>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ================================
+         Edit Student Modal
+    ================================= -->
+    <div id="editModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+        <div class="modal-content">
+
+            <h2 id="editModalTitle">Edit Student Details</h2>
+
+            <label for="editName">Student Name</label>
+            <input type="text" id="editName">
+
+            <label for="editClass">Class</label>
+            <select id="editClass">
+                <option value="Class 0">Class 0</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+            </select>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveStudentChanges()">Save Changes</button>
+                <button type="button" onclick="closeEditModal()">Cancel</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Student Registration Form -->
+    <div id="registrationModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="registrationTitle">
+
+        <div class="modal-content">
+
+            <h2 id="registrationTitle">Student Registration</h2>
+
+            <label for="studentName">Student Full Name</label>
+            <input type="text" id="studentName" placeholder="Enter full name" autocomplete="off">
+            <p class="field-error" id="studentNameError" role="alert"></p>
+
+            <label for="fatherName">Father Name</label>
+            <input type="text" id="fatherName" placeholder="Enter father name" autocomplete="off">
+            <p class="field-error" id="fatherNameError" role="alert"></p>
+
+            <label for="dob">Date of Birth</label>
+            <input type="date" id="dob">
+            <p class="field-error" id="dobError" role="alert"></p>
+
+            <label for="gender">Gender</label>
+            <select id="gender">
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+            </select>
+            <p class="field-error" id="genderError" role="alert"></p>
+
+            <label for="studentClass">Class</label>
+            <select id="studentClass">
+                <option value="">Select Class</option>
+                <option value="Class 0">Class 0</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+            </select>
+            <p class="field-error" id="studentClassError" role="alert"></p>
+
+            <label for="contactNumber">Contact Number</label>
+            <input type="tel" id="contactNumber" placeholder="Enter contact number" inputmode="tel" autocomplete="off">
+            <p class="field-error" id="contactNumberError" role="alert"></p>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveRegisteredStudent()">Register Student</button>
+                <button type="button" onclick="closeRegistrationForm()">Cancel</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Student Profile Popup -->
+    <div id="profileModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="profileTitle">
+
+        <div class="modal-content">
+
+            <h2 id="profileTitle">Student Profile</h2>
+
+            <div class="profile-grid">
+
+                <p><strong>Student ID:</strong>
+                    <span id="profileID"></span>
+                </p>
+
+                <p><strong>Full Name:</strong>
+                    <span id="profileName"></span>
+                </p>
+
+                <p><strong>Father Name:</strong>
+                    <span id="profileFather"></span>
+                </p>
+
+                <p><strong>Date of Birth:</strong>
+                    <span id="profileDOB"></span>
+                </p>
+
+                <p><strong>Gender:</strong>
+                    <span id="profileGender"></span>
+                </p>
+
+                <p><strong>Class:</strong>
+                    <span id="profileClass"></span>
+                </p>
+
+                <p><strong>Contact Number:</strong>
+                    <span id="profileContact"></span>
+                </p>
+
+                <p><strong>Status:</strong>
+                    <span id="profileStatus"></span>
+                </p>
+
+            </div>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="closeProfile()">Close Profile</button>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
