@@ -543,28 +543,73 @@ select {
     padding: 26px 28px 10px;
 }
 
+/* Hero banner: a campus photo behind the page title, with a navy scrim so the
+   heading stays readable wherever the image is cropped. */
 .page-head {
+    position: relative;
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
     gap: 18px;
     flex-wrap: wrap;
+    min-height: 168px;
+    padding: 26px 30px;
+    border-radius: var(--radius-lg);
+    background-image:
+        linear-gradient(95deg, rgba(8, 18, 40, 0.92) 0%, rgba(10, 24, 52, 0.6) 52%, rgba(12, 30, 66, 0.24) 100%),
+        linear-gradient(180deg, rgba(8, 18, 40, 0.12), rgba(8, 18, 40, 0.42)),
+        url("assets/school-hero.jpg");
+    background-size: cover;
+    background-position: center 55%;
+    background-repeat: no-repeat;
+    box-shadow: var(--shadow-md), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    overflow: hidden;
 }
 
 .page-head h1 {
     font-size: 26px;
     font-weight: 700;
     letter-spacing: -0.4px;
+    color: #ffffff;
+    text-shadow: 0 1px 12px rgba(4, 10, 24, 0.4);
 }
 
 .page-head p {
     margin-top: 5px;
+    /* The hero is always dark, so this copy does not follow the light theme. */
+    max-width: 62ch;
     font-size: 14px;
-    color: var(--muted);
+    color: rgba(233, 240, 252, 0.82);
 }
 
 .page-date {
-    color: var(--muted-light);
+    color: rgba(199, 213, 236, 0.92);
+}
+
+/* A solid button on a photo looks pasted on; this one sits in the scene. */
+.page-head .btn-ghost {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+    box-shadow: none;
+    backdrop-filter: blur(8px);
+}
+
+.page-head .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.46);
+    color: #ffffff;
+}
+
+@media (max-width: 720px) {
+    .page-head {
+        min-height: 0;
+        padding: 20px 20px 22px;
+    }
+
+    .page-head h1 {
+        font-size: 22px;
+    }
 }
 
 .page-actions {
