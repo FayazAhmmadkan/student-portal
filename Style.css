@@ -601,6 +601,15 @@ select {
     color: #ffffff;
 }
 
+/* Dark theme keeps the photo, but as a texture instead of a bright band. */
+[data-theme="dark"] .page-head {
+    background-image:
+        linear-gradient(95deg, rgba(4, 9, 20, 0.97) 0%, rgba(6, 13, 26, 0.9) 55%, rgba(7, 16, 30, 0.78) 100%),
+        linear-gradient(180deg, rgba(4, 9, 20, 0.5), rgba(4, 9, 20, 0.72)),
+        url("assets/school-hero.jpg");
+    box-shadow: var(--shadow-md), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
 @media (max-width: 720px) {
     .page-head {
         min-height: 0;
