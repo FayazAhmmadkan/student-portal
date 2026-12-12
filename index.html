@@ -1222,6 +1222,66 @@
                 </section>
 
                 <!-- ================================
+                     Examinations module
+                ================================= -->
+                <section class="panel" id="examinations">
+
+                    <div class="panel-head">
+                        <div>
+                            <h2>Examinations</h2>
+                            <p>Every recorded test, the class sitting it and its total marks</p>
+                        </div>
+
+                        <div class="panel-actions">
+                            <span class="module-chip" id="examTotalChip">0 tests</span>
+                            <button class="btn btn-primary btn-sm" type="button" onclick="openExamForm()"
+                                data-perm="exam.manage">
+                                Add test
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="exam-summary">
+
+                        <div class="exam-card">
+                            <span>Upcoming</span>
+                            <strong id="examUpcoming">0</strong>
+                        </div>
+
+                        <div class="exam-card">
+                            <span>Completed</span>
+                            <strong id="examCompleted">0</strong>
+                        </div>
+
+                        <div class="exam-card">
+                            <span>Next test</span>
+                            <strong id="examNext">—</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="table-scroll">
+                        <table class="data-table module-table">
+                            <thead>
+                                <tr>
+                                    <th>Test</th>
+                                    <th>Class</th>
+                                    <th>Subject</th>
+                                    <th>Date</th>
+                                    <th>Total marks</th>
+                                    <th>Students</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="examList"></tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+                <!-- ================================
                      Fee management module
                 ================================= -->
                 <section class="panel" id="fees">
@@ -1355,6 +1415,7 @@
                                 <div><dt>Students</dt><dd id="dataStudents">0</dd></div>
                                 <div><dt>Teachers</dt><dd id="dataTeachers">0</dd></div>
                                 <div><dt>Invoices</dt><dd id="dataFees">0</dd></div>
+                                <div><dt>Tests</dt><dd id="dataExams">0</dd></div>
                                 <div><dt>Saved notices</dt><dd id="dataNotices">0</dd></div>
                             </dl>
                             <div class="settings-actions">
@@ -1569,6 +1630,67 @@
             <div class="modal-buttons">
                 <button type="button" onclick="saveTeacher()">Add teacher</button>
                 <button type="button" onclick="closeTeacherForm()">Cancel</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================================
+         Add Examination Modal
+    ================================= -->
+    <div id="examModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="examTitle">
+
+        <div class="modal-content">
+
+            <h2 id="examTitle">Add Test</h2>
+            <p class="modal-sub">The test is added to the Examinations table straight away.</p>
+
+            <label for="examName">Test name</label>
+            <input type="text" id="examName" placeholder="e.g. Mid-term Mathematics" autocomplete="off">
+            <p class="field-error" id="examNameError" role="alert"></p>
+
+            <label for="examSubject">Subject</label>
+            <select id="examSubject">
+                <option value="">Select subject</option>
+                <option value="Mathematics">Mathematics</option>
+                <option value="Science">Science</option>
+                <option value="English">English</option>
+                <option value="Computer Science">Computer Science</option>
+                <option value="Urdu">Urdu</option>
+                <option value="Social Studies">Social Studies</option>
+                <option value="Art">Art</option>
+                <option value="Physical Education">Physical Education</option>
+            </select>
+            <p class="field-error" id="examSubjectError" role="alert"></p>
+
+            <label for="examClass">Class</label>
+            <select id="examClass">
+                <option value="">Select class</option>
+                <option value="Class 0">Class 0</option>
+                <option value="Class 1">Class 1</option>
+                <option value="Class 2">Class 2</option>
+                <option value="Class 3">Class 3</option>
+                <option value="Class 4">Class 4</option>
+                <option value="Class 5">Class 5</option>
+                <option value="Class 6">Class 6</option>
+                <option value="Class 7">Class 7</option>
+                <option value="Class 8">Class 8</option>
+                <option value="Class 9">Class 9</option>
+                <option value="Class 10">Class 10</option>
+            </select>
+            <p class="field-error" id="examClassError" role="alert"></p>
+
+            <label for="examDate">Date</label>
+            <input type="date" id="examDate">
+            <p class="field-error" id="examDateError" role="alert"></p>
+
+            <label for="examMarks">Total marks</label>
+            <input type="number" id="examMarks" placeholder="100" min="1" max="1000" step="1" inputmode="numeric">
+            <p class="field-error" id="examMarksError" role="alert"></p>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveExam()">Add test</button>
+                <button type="button" onclick="closeExamForm()">Cancel</button>
             </div>
 
         </div>

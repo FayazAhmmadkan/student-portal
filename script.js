@@ -2088,7 +2088,7 @@ function feeAmountForClass(className) {
     return 1200;
 }
 
-function dueDateFromNow(days) {
+function dateFromNow(days) {
     const date = new Date();
     date.setDate(date.getDate() + days);
 
@@ -2140,7 +2140,7 @@ function syncFeeRecords() {
             studentClass: student.studentClass,
             invoice: "INV-" + highest,
             amount: feeAmountForClass(student.studentClass),
-            due: dueDateFromNow(14),
+            due: dateFromNow(14),
             status: highest % 2 === 0 ? "Paid" : "Due"
         };
     });
@@ -2642,6 +2642,7 @@ const ROLE_PERMISSIONS = {
         "timetable.edit",
         "teacher.manage",
         "fee.edit",
+        "exam.manage",
         "school.edit",
         "settings.developer"
     ],
@@ -2663,6 +2664,7 @@ const PERMISSION_LABELS = {
     "timetable.edit": "Edit timetable",
     "teacher.manage": "Manage teachers",
     "fee.edit": "Edit fees",
+    "exam.manage": "Manage examinations",
     "school.edit": "Edit school profile",
     "settings.developer": "Developer settings"
 };
@@ -2998,6 +3000,7 @@ function updateDataCounts() {
     setText("dataStudents", String(readStudentRows().length));
     setText("dataTeachers", String(teachers.length));
     setText("dataFees", String(feeRecords.length));
+    setText("dataExams", String(exams.length));
     setText("dataNotices", String(readNotices().length));
 }
 
@@ -3007,7 +3010,7 @@ function exportPortalData() {
     }
 
     const payload = {};
-    const keys = [STUDENT_KEY, TEACHER_KEY, FEE_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY];
+    const keys = [STUDENT_KEY, TEACHER_KEY, FEE_KEY, EXAM_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY];
 
     keys.forEach(function (key) {
         try {
@@ -3036,11 +3039,11 @@ function resetDemoData() {
         return;
     }
 
-    if (!window.confirm("Reset students, teachers, fees, notices and the timetable to the demo defaults?")) {
+    if (!window.confirm("Reset students, teachers, fees, exams, notices and the timetable to the demo defaults?")) {
         return;
     }
 
-    [STUDENT_KEY, TEACHER_KEY, FEE_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY].forEach(function (key) {
+    [STUDENT_KEY, TEACHER_KEY, FEE_KEY, EXAM_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY].forEach(function (key) {
         try {
             localStorage.removeItem(key);
         } catch (error) {
@@ -3445,7 +3448,373 @@ function saveTimetableEntry() {
 
 
 // ===================================
-// 18. START THE DASHBOARD
+// 18. EXAMINATIONS
+// ===================================
+
+const EXAM_KEY = "eduportal-exams";
+
+let exams = [];
+
+// Dates are stored as YYYY-MM-DD, so string order is date order. A test is never
+// marked completed by hand: its state follows from today's date.
+function examStatusOf(exam) {
+    const today = toDateInputValue(new Date());
+
+    if (exam.date === today) {
+        return "Today";
+    }
+
+    return exam.date < today ? "Completed" : "Upcoming";
+}
+
+function formatExamDate(value) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const parts = String(value || "").split("-");
+    const month = months[Number(parts[1]) - 1];
+
+    if (parts.length !== 3 || !month) {
+        return value || "—";
+    }
+
+    return Number(parts[2]) + " " + month + " " + parts[0];
+}
+
+// Seeded dates are relative to today, so the demo always has past and future
+// tests no matter when it is opened.
+function seedExams() {
+    return [
+        {
+            id: "EX01",
+            name: "First term Mathematics",
+            subject: "Mathematics",
+            classOf: "Class 9",
+            date: dateFromNow(-24),
+            marks: 100
+        },
+        {
+            id: "EX02",
+            name: "Mid-term Science",
+            subject: "Science",
+            classOf: "Class 8",
+            date: dateFromNow(-6),
+            marks: 75
+        },
+        {
+            id: "EX03",
+            name: "Unit test English",
+            subject: "English",
+            classOf: "Class 6",
+            date: dateFromNow(9),
+            marks: 50
+        },
+        {
+            id: "EX04",
+            name: "Computer practical",
+            subject: "Computer Science",
+            classOf: "Class 10",
+            date: dateFromNow(31),
+            marks: 40
+        }
+    ];
+}
+
+function saveExams() {
+    writeStore(EXAM_KEY, exams);
+}
+
+function loadExams() {
+    const stored = readStore(EXAM_KEY, null);
+
+    if (Array.isArray(stored)) {
+        exams = stored;
+        return;
+    }
+
+    exams = seedExams();
+    saveExams();
+}
+
+function renderExams() {
+    const body = document.getElementById("examList");
+
+    if (!body) {
+        return;
+    }
+
+    body.innerHTML = "";
+
+    // Tests still to come rise to the top, nearest first; completed ones follow,
+    // most recent first.
+    const ordered = exams.slice().sort(function (a, b) {
+        const aDone = examStatusOf(a) === "Completed";
+        const bDone = examStatusOf(b) === "Completed";
+
+        if (aDone !== bDone) {
+            return aDone ? 1 : -1;
+        }
+
+        const order = String(a.date).localeCompare(String(b.date));
+
+        return aDone ? -order : order;
+    });
+
+    if (ordered.length === 0) {
+        const emptyRow = body.insertRow();
+        emptyRow.className = "empty-row";
+        emptyRow.insertCell(0).colSpan = 8;
+        emptyRow.cells[0].textContent = "No tests recorded yet. Use Add test to schedule the first one.";
+    }
+
+    // Who sits a test is not stored on the test: it is counted from the roster.
+    const sitters = {};
+
+    readStudentRows().forEach(function (student) {
+        sitters[student.studentClass] = (sitters[student.studentClass] || 0) + 1;
+    });
+
+    ordered.forEach(function (exam) {
+        const row = body.insertRow();
+
+        const testCell = row.insertCell(0);
+        const person = document.createElement("div");
+        const identity = document.createElement("div");
+        const name = document.createElement("strong");
+        const code = document.createElement("small");
+
+        person.className = "person";
+        name.textContent = exam.name;
+        code.textContent = exam.id;
+        identity.appendChild(name);
+        identity.appendChild(code);
+        person.appendChild(identity);
+        testCell.appendChild(person);
+
+        row.insertCell(1).textContent = exam.classOf;
+        row.insertCell(2).textContent = exam.subject;
+        row.insertCell(3).textContent = formatExamDate(exam.date);
+        row.insertCell(4).textContent = formatNumber(exam.marks);
+        row.insertCell(5).textContent = String(sitters[exam.classOf] || 0);
+
+        const state = examStatusOf(exam);
+        const statusCell = row.insertCell(6);
+        const status = document.createElement("span");
+
+        status.className = "status " + (state === "Completed" ? "inactive" : state === "Today" ? "pending" : "present");
+        status.textContent = state;
+        statusCell.appendChild(status);
+
+        const actionCell = row.insertCell(7);
+        const removeButton = document.createElement("button");
+
+        actionCell.className = "actions";
+        removeButton.type = "button";
+        removeButton.className = "delete-btn";
+        removeButton.textContent = "Remove";
+        removeButton.onclick = function () {
+            deleteExam(exam.id);
+        };
+        removeButton.dataset.perm = "exam.manage";
+        actionCell.appendChild(removeButton);
+    });
+
+    updateExamSummary(ordered);
+    applyPermissions();
+}
+
+function updateExamSummary(ordered) {
+    let upcoming = 0;
+    let completed = 0;
+    let next = null;
+
+    ordered.forEach(function (exam) {
+        if (examStatusOf(exam) === "Completed") {
+            completed++;
+            return;
+        }
+
+        upcoming++;
+
+        if (!next || exam.date < next.date) {
+            next = exam;
+        }
+    });
+
+    setText("examTotalChip", exams.length + (exams.length === 1 ? " test" : " tests"));
+    setText("examUpcoming", String(upcoming));
+    setText("examCompleted", String(completed));
+    setText("examNext", next ? formatExamDate(next.date) : "—");
+}
+
+function deleteExam(id) {
+    if (!requirePermission("exam.manage", "Only the administrator can change examination records.")) {
+        return;
+    }
+
+    const exam = exams.find(function (item) {
+        return item.id === id;
+    });
+
+    if (!exam) {
+        return;
+    }
+
+    if (!confirm("Remove " + exam.name + " from the examination record?")) {
+        return;
+    }
+
+    exams = exams.filter(function (item) {
+        return item.id !== id;
+    });
+
+    saveExams();
+    renderExams();
+    updateDataCounts();
+
+    showToast(exam.name + " was removed.");
+}
+
+const EXAM_FIELDS = ["examName", "examSubject", "examClass", "examDate", "examMarks"];
+
+function openExamForm() {
+    if (!requirePermission("exam.manage", "Only the administrator can add tests.")) {
+        return;
+    }
+
+    EXAM_FIELDS.forEach(function (fieldID) {
+        setFieldError(fieldID, "");
+    });
+
+    const dateField = document.getElementById("examDate");
+
+    if (dateField && dateField.value === "") {
+        dateField.value = toDateInputValue(new Date());
+    }
+
+    document.getElementById("examModal").style.display = "flex";
+
+    const nameField = document.getElementById("examName");
+
+    if (nameField) {
+        nameField.focus();
+    }
+}
+
+function closeExamForm() {
+    document.getElementById("examModal").style.display = "none";
+}
+
+function saveExam() {
+    if (!requirePermission("exam.manage", "Only the administrator can add tests.")) {
+        return;
+    }
+
+    const name = document.getElementById("examName").value.trim();
+    const subject = document.getElementById("examSubject").value;
+    const classOf = document.getElementById("examClass").value;
+    const date = document.getElementById("examDate").value;
+    const marksValue = document.getElementById("examMarks").value.trim();
+    const marks = Number(marksValue);
+
+    let firstInvalid = null;
+
+    function check(fieldID, isValid, message) {
+        if (setFieldError(fieldID, isValid ? "" : message) && !firstInvalid) {
+            firstInvalid = document.getElementById(fieldID);
+        }
+    }
+
+    // One test per class per day; recording the same paper twice is a mistake.
+    const duplicate = classOf !== "" && date !== "" && exams.some(function (item) {
+        return item.classOf === classOf && item.date === date && item.name.toLowerCase() === name.toLowerCase();
+    });
+
+    let nameMessage = "";
+
+    if (name === "") {
+        nameMessage = "Enter the test name.";
+    } else if (name.length < 3) {
+        nameMessage = "Use at least 3 characters.";
+    } else if (duplicate) {
+        nameMessage = "That test is already recorded for " + classOf + " on this date.";
+    }
+
+    check("examName", nameMessage === "", nameMessage);
+    check("examSubject", subject !== "", "Select a subject.");
+    check("examClass", classOf !== "", "Select the class sitting the test.");
+    check("examDate", /^\d{4}-\d{2}-\d{2}$/.test(date), date === "" ? "Choose the test date." : "Use a valid date.");
+
+    const marksValid = Number.isInteger(marks) && marks >= 1 && marks <= 1000;
+
+    check(
+        "examMarks",
+        marksValid,
+        marksValue === "" ? "Enter the total marks." : "Use a whole number between 1 and 1000."
+    );
+
+    if (firstInvalid) {
+        showToast("Please correct the highlighted fields.");
+        firstInvalid.focus();
+        return;
+    }
+
+    let highest = 0;
+
+    exams.forEach(function (exam) {
+        const match = /^EX(\d+)$/.exec(exam.id);
+
+        if (match) {
+            highest = Math.max(highest, Number(match[1]));
+        }
+    });
+
+    exams.push({
+        id: "EX" + String(highest + 1).padStart(2, "0"),
+        name: name,
+        subject: subject,
+        classOf: classOf,
+        date: date,
+        marks: marks
+    });
+
+    saveExams();
+    renderExams();
+    updateDataCounts();
+
+    EXAM_FIELDS.forEach(function (fieldID) {
+        const field = document.getElementById(fieldID);
+
+        if (field) {
+            field.value = "";
+        }
+    });
+
+    closeExamForm();
+    showToast(name + " was added for " + classOf + ".");
+}
+
+function initExams() {
+    loadExams();
+    renderExams();
+
+    EXAM_FIELDS.forEach(function (fieldID) {
+        const field = document.getElementById(fieldID);
+
+        if (!field) {
+            return;
+        }
+
+        const handler = function () {
+            setFieldError(fieldID, "");
+        };
+
+        field.addEventListener("input", handler);
+        field.addEventListener("change", handler);
+    });
+}
+
+
+// ===================================
+// 19. START THE DASHBOARD
 // ===================================
 
 function initDashboard() {
@@ -3482,6 +3851,9 @@ function initDashboard() {
 
     // Modules read the roster, so they start after it has been restored.
     initModules();
+
+    // The exam table has to be loaded before Settings counts its records.
+    initExams();
 
     initSettings();
 
