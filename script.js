@@ -2,8 +2,6 @@
 // 1. INITIAL DASHBOARD
 // ===================================
 
-console.log("Welcome to School Management Portal!");
-
 let schoolName = "EduPortal";
 
 // Sample data used by the dashboard widgets.
@@ -17,10 +15,6 @@ const dashboardStats = {
 // Kept mutable: it increases when a student is registered.
 let totalStudents = dashboardStats.students;
 let totalTeachers = dashboardStats.teachers;
-
-console.log(schoolName);
-console.log(totalStudents);
-console.log(totalTeachers);
 
 
 // ===================================
@@ -700,9 +694,14 @@ function initNavigation() {
         link.addEventListener("click", function (event) {
             const href = link.getAttribute("href") || "";
 
-            if (href === "#logout" || href === "#") {
+            if (href === "#logout") {
                 event.preventDefault();
-                showToast("You have been signed out of the demo session.");
+                signOut();
+                return;
+            }
+
+            if (href === "#") {
+                event.preventDefault();
                 return;
             }
 
@@ -1021,6 +1020,10 @@ function searchStudent() {
 
 function deleteStudent(button) {
 
+    if (!requirePermission("student.delete", "Only the administrator can delete students.")) {
+        return;
+    }
+
     let row = button.closest("tr");
     let studentName = row.cells[1] ? row.cells[1].textContent.trim() : "this student";
 
@@ -1089,6 +1092,10 @@ function ensureSelectOption(select, value) {
 // Save Student Changes
 function saveStudentChanges() {
 
+    if (!requirePermission("student.edit")) {
+        return;
+    }
+
     let newName = document.getElementById("editName").value.trim();
     let newClass = document.getElementById("editClass").value;
 
@@ -1122,6 +1129,10 @@ function closeEditModal() {
 
 // Open Registration Form
 function openRegistrationForm() {
+    if (!requirePermission("student.add", "Your account cannot add students.")) {
+        return;
+    }
+
     clearFieldErrors();
     document.getElementById("registrationModal").style.display = "flex";
 
@@ -1285,6 +1296,10 @@ function initStudentForm() {
 // Register New Student
 function saveRegisteredStudent() {
 
+    if (!requirePermission("student.add")) {
+        return;
+    }
+
     const result = validateRegistration();
 
     if (!result.valid) {
@@ -1366,6 +1381,7 @@ function buildStudentRow(student) {
     editButton.onclick = function () {
         editStudent(this);
     };
+    editButton.dataset.perm = "student.edit";
 
     let deleteButton = document.createElement("button");
     deleteButton.type = "button";
@@ -1374,6 +1390,7 @@ function buildStudentRow(student) {
     deleteButton.onclick = function () {
         deleteStudent(this);
     };
+    deleteButton.dataset.perm = "student.delete";
 
     let profileButton = document.createElement("button");
     profileButton.type = "button";
@@ -1415,6 +1432,9 @@ function buildStudentRow(student) {
     } else if (student.todayStatus === "Absent") {
         absentButton.classList.add("is-selected");
     }
+
+    // Rows are built after the first permission pass, so each one re-applies it.
+    applyPermissions();
 
     return row;
 }
@@ -1460,6 +1480,10 @@ function closeProfile() {
 
 // Mark Student Attendance
 function markAttendance(button, attendanceStatus) {
+
+    if (!requirePermission("attendance.mark")) {
+        return;
+    }
 
     let row = button.closest("tr");
 
@@ -1745,14 +1769,16 @@ function initQuickActions() {
 
     if (fee) {
         fee.addEventListener("click", function () {
+            if (!requirePermission("fee.edit", "Only the administrator can record payments.")) {
+                return;
+            }
+
             showToast("Fee collection opens the invoice builder in the full build.");
         });
     }
 
     if (notice) {
-        notice.addEventListener("click", function () {
-            showToast("The notice composer is not part of this demo yet.");
-        });
+        notice.addEventListener("click", openNoticeForm);
     }
 
     if (details) {
@@ -2194,6 +2220,7 @@ function renderTeachers() {
         removeButton.onclick = function () {
             deleteTeacher(teacher.id);
         };
+        removeButton.dataset.perm = "teacher.manage";
         actionCell.appendChild(removeButton);
     });
 
@@ -2202,9 +2229,15 @@ function renderTeachers() {
     if (chip) {
         chip.textContent = teachers.length + (teachers.length === 1 ? " teacher" : " teachers");
     }
+
+    applyPermissions();
 }
 
 function deleteTeacher(id) {
+    if (!requirePermission("teacher.manage", "Only the administrator can change staff records.")) {
+        return;
+    }
+
     const teacher = teachers.find(function (item) {
         return item.id === id;
     });
@@ -2359,13 +2392,19 @@ function renderFees() {
         toggle.onclick = function () {
             toggleFeeStatus(record.studentID);
         };
+        toggle.dataset.perm = "fee.edit";
         actionCell.appendChild(toggle);
     });
 
     updateFeeSummary();
+    applyPermissions();
 }
 
 function toggleFeeStatus(studentID) {
+    if (!requirePermission("fee.edit", "Only the administrator can change fee records.")) {
+        return;
+    }
+
     const record = feeRecords.find(function (item) {
         return item.studentID === studentID;
     });
@@ -2426,6 +2465,10 @@ function refreshRosterModules() {
 const TEACHER_FIELDS = ["teacherName", "teacherSubject", "teacherClass", "teacherContact"];
 
 function openTeacherForm() {
+    if (!requirePermission("teacher.manage", "Only the administrator can change staff records.")) {
+        return;
+    }
+
     TEACHER_FIELDS.forEach(function (fieldID) {
         setFieldError(fieldID, "");
     });
@@ -2444,6 +2487,10 @@ function closeTeacherForm() {
 }
 
 function saveTeacher() {
+    if (!requirePermission("teacher.manage", "Only the administrator can change staff records.")) {
+        return;
+    }
+
     const name = document.getElementById("teacherName").value.trim();
     const subject = document.getElementById("teacherSubject").value;
     const classOf = document.getElementById("teacherClass").value;
@@ -2556,10 +2603,857 @@ function initModules() {
 
 
 // ===================================
-// 15. START THE DASHBOARD
+// 15. SESSION, ROLES & PERMISSIONS
+// ===================================
+
+const SESSION_KEY = "eduportal-session";
+const SCHOOL_KEY = "eduportal-school";
+
+// Two demo accounts. They live in the page source, so this previews roles rather
+// than providing real authentication.
+const USERS = [
+    {
+        id: "admin",
+        password: "admin123",
+        name: "Fayaz Ahmad",
+        role: "administrator",
+        title: "Administrator",
+        email: "fayazahmadfa07@gmail.com"
+    },
+    {
+        id: "head",
+        password: "head123",
+        name: "Sana Malik",
+        role: "head",
+        title: "School Head",
+        email: "head@eduportal.edu"
+    }
+];
+
+// The head runs the academic day; staff records, money and developer tools stay
+// with the administrator.
+const ROLE_PERMISSIONS = {
+    administrator: [
+        "student.add",
+        "student.edit",
+        "student.delete",
+        "attendance.mark",
+        "notice.publish",
+        "timetable.edit",
+        "teacher.manage",
+        "fee.edit",
+        "school.edit",
+        "settings.developer"
+    ],
+    head: [
+        "student.add",
+        "student.edit",
+        "attendance.mark",
+        "notice.publish",
+        "timetable.edit"
+    ]
+};
+
+const PERMISSION_LABELS = {
+    "student.add": "Add students",
+    "student.edit": "Edit students",
+    "student.delete": "Delete students",
+    "attendance.mark": "Mark attendance",
+    "notice.publish": "Publish notices",
+    "timetable.edit": "Edit timetable",
+    "teacher.manage": "Manage teachers",
+    "fee.edit": "Edit fees",
+    "school.edit": "Edit school profile",
+    "settings.developer": "Developer settings"
+};
+
+let currentUser = null;
+let sessionSince = null;
+
+function readSession() {
+    let stored = null;
+
+    try {
+        stored = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    } catch (error) {
+        stored = null;
+    }
+
+    if (!stored || !stored.id) {
+        return null;
+    }
+
+    const user = USERS.filter(function (entry) {
+        return entry.id === stored.id;
+    })[0];
+
+    if (!user) {
+        return null;
+    }
+
+    return { user: user, since: stored.since || null };
+}
+
+function startSession(user) {
+    try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({
+            id: user.id,
+            since: new Date().toISOString()
+        }));
+    } catch (error) {
+        // Storage can be blocked; the reload then simply shows the login again.
+    }
+}
+
+function endSession() {
+    try {
+        localStorage.removeItem(SESSION_KEY);
+    } catch (error) {
+        // Nothing to clean up.
+    }
+}
+
+function can(permission) {
+    if (!currentUser) {
+        return false;
+    }
+
+    const allowed = ROLE_PERMISSIONS[currentUser.role] || [];
+
+    return allowed.indexOf(permission) !== -1;
+}
+
+// Mutating actions call this first, so hiding a button is never the only guard.
+function requirePermission(permission, message) {
+    if (can(permission)) {
+        return true;
+    }
+
+    showToast(message || "Your account does not have access to that action.");
+    return false;
+}
+
+function applyPermissions() {
+    const nodes = document.querySelectorAll("[data-perm]");
+
+    Array.prototype.forEach.call(nodes, function (node) {
+        node.classList.toggle("is-hidden", !can(node.getAttribute("data-perm")));
+    });
+}
+
+function setText(id, value) {
+    const node = document.getElementById(id);
+
+    if (node) {
+        node.textContent = value;
+    }
+}
+
+function firstNameOf(name) {
+    return String(name || "").split(" ")[0];
+}
+
+function signOut() {
+    endSession();
+    window.location.reload();
+}
+
+function initLogin() {
+    const form = document.getElementById("loginForm");
+
+    if (!form) {
+        return;
+    }
+
+    const account = document.getElementById("loginUser");
+    const password = document.getElementById("loginPassword");
+    const error = document.getElementById("loginError");
+
+    // The head is the safer account to leave pre-selected.
+    if (account) {
+        account.value = "head";
+    }
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const chosen = account ? account.value : "";
+        const typed = password ? password.value : "";
+        const user = USERS.filter(function (entry) {
+            return entry.id === chosen;
+        })[0];
+
+        if (!user || user.password !== typed) {
+            if (error) {
+                error.textContent = "That password does not match the selected account.";
+            }
+
+            if (password) {
+                password.value = "";
+                password.focus();
+            }
+
+            return;
+        }
+
+        startSession(user);
+        window.location.reload();
+    });
+
+    if (password) {
+        password.addEventListener("input", function () {
+            if (error) {
+                error.textContent = "";
+            }
+        });
+    }
+}
+
+function applySession() {
+    if (!currentUser) {
+        return;
+    }
+
+    const initial = currentUser.name.charAt(0).toUpperCase();
+    const access = (ROLE_PERMISSIONS[currentUser.role] || []).map(function (permission) {
+        return PERMISSION_LABELS[permission] || permission;
+    });
+    let since = "This session";
+
+    if (sessionSince) {
+        const started = new Date(sessionSince);
+
+        if (!isNaN(started.getTime())) {
+            since = started.toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+        }
+    }
+
+    setText("sessionAvatar", initial);
+    setText("sessionName", currentUser.name);
+    setText("sessionRole", currentUser.title);
+    setText("greetingName", firstNameOf(currentUser.name));
+    setText("settingsAvatar", initial);
+    setText("settingsName", currentUser.name);
+    setText("settingsRolePill", currentUser.title);
+    setText("settingsRoleChip", currentUser.title);
+    setText("settingsEmail", currentUser.email);
+    setText("settingsAccess", access.join(" · "));
+    setText("settingsSince", since);
+
+    applyPermissions();
+}
+
+function initAuth() {
+    const session = readSession();
+
+    currentUser = session ? session.user : null;
+    sessionSince = session ? session.since : null;
+
+    document.documentElement.classList.toggle("is-locked", !currentUser);
+
+    initLogin();
+
+    if (!currentUser) {
+        return false;
+    }
+
+    applySession();
+
+    return true;
+}
+
+
+// ===================================
+// 16. SETTINGS SCREEN
+// ===================================
+
+function readSchoolProfile() {
+    let stored = null;
+
+    try {
+        stored = JSON.parse(localStorage.getItem(SCHOOL_KEY) || "null");
+    } catch (error) {
+        stored = null;
+    }
+
+    return stored || {
+        name: "EduPortal Public School",
+        year: "2025 – 2026",
+        principal: "Sana Malik",
+        contact: "+92 300 1234567"
+    };
+}
+
+function applySchoolProfile(profile) {
+    const termChip = document.querySelector(".term-chip");
+    const sessionCard = document.querySelector(".session-card strong");
+    const analyticsPeriod = document.getElementById("analyticsPeriod");
+
+    if (termChip) {
+        termChip.textContent = "Academic Year " + profile.year;
+    }
+
+    if (sessionCard) {
+        sessionCard.textContent = profile.year;
+    }
+
+    // The chart subtitle names the same year, so it follows the profile too.
+    if (analyticsPeriod) {
+        analyticsPeriod.textContent = "New admissions per month · " + profile.year;
+    }
+}
+
+function fillSchoolProfile(profile) {
+    const values = {
+        schoolName: profile.name,
+        schoolYear: profile.year,
+        schoolPrincipal: profile.principal,
+        schoolContact: profile.contact
+    };
+
+    Object.keys(values).forEach(function (id) {
+        const input = document.getElementById(id);
+
+        if (input) {
+            input.value = values[id];
+        }
+    });
+}
+
+function setSchoolError(message) {
+    const slot = document.getElementById("schoolError");
+
+    if (slot) {
+        slot.textContent = message || "";
+    }
+}
+
+function saveSchoolProfile() {
+    if (!requirePermission("school.edit", "Only the administrator can change the school profile.")) {
+        return;
+    }
+
+    const nameField = document.getElementById("schoolName");
+    const yearField = document.getElementById("schoolYear");
+    const profile = {
+        name: nameField ? nameField.value.trim() : "",
+        year: yearField ? yearField.value.trim() : "",
+        principal: (document.getElementById("schoolPrincipal") || {}).value || "",
+        contact: (document.getElementById("schoolContact") || {}).value || ""
+    };
+
+    if (!profile.name || !profile.year) {
+        setSchoolError("School name and academic year are both required.");
+        return;
+    }
+
+    setSchoolError("");
+
+    try {
+        localStorage.setItem(SCHOOL_KEY, JSON.stringify(profile));
+    } catch (error) {
+        showToast("Could not save the profile: browser storage is blocked.");
+        return;
+    }
+
+    applySchoolProfile(profile);
+    showToast("School profile saved.");
+}
+
+function renderUserAccounts() {
+    const body = document.getElementById("settingsUserList");
+
+    if (!body) {
+        return;
+    }
+
+    body.innerHTML = "";
+
+    USERS.forEach(function (user) {
+        const row = document.createElement("tr");
+        const access = (ROLE_PERMISSIONS[user.role] || []).map(function (permission) {
+            return PERMISSION_LABELS[permission] || permission;
+        }).join(", ");
+
+        [user.id, user.title, user.email, access].forEach(function (value, index) {
+            const cell = document.createElement("td");
+
+            if (index === 1) {
+                const pill = document.createElement("span");
+                pill.className = "role-pill";
+                pill.textContent = value;
+                cell.appendChild(pill);
+            } else {
+                cell.textContent = value;
+            }
+
+            row.appendChild(cell);
+        });
+
+        body.appendChild(row);
+    });
+}
+
+function updateDataCounts() {
+    setText("dataStudents", String(readStudentRows().length));
+    setText("dataTeachers", String(teachers.length));
+    setText("dataFees", String(feeRecords.length));
+    setText("dataNotices", String(readNotices().length));
+}
+
+function exportPortalData() {
+    if (!requirePermission("settings.developer")) {
+        return;
+    }
+
+    const payload = {};
+    const keys = [STUDENT_KEY, TEACHER_KEY, FEE_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY];
+
+    keys.forEach(function (key) {
+        try {
+            payload[key] = JSON.parse(localStorage.getItem(key) || "null");
+        } catch (error) {
+            payload[key] = null;
+        }
+    });
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "eduportal-data-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast("Portal data exported as JSON.");
+}
+
+function resetDemoData() {
+    if (!requirePermission("settings.developer")) {
+        return;
+    }
+
+    if (!window.confirm("Reset students, teachers, fees, notices and the timetable to the demo defaults?")) {
+        return;
+    }
+
+    [STUDENT_KEY, TEACHER_KEY, FEE_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY].forEach(function (key) {
+        try {
+            localStorage.removeItem(key);
+        } catch (error) {
+            // Nothing stored under that key.
+        }
+    });
+
+    window.location.reload();
+}
+
+function initSettings() {
+    const profile = readSchoolProfile();
+    const editable = can("school.edit");
+
+    fillSchoolProfile(profile);
+    applySchoolProfile(profile);
+    renderUserAccounts();
+    updateDataCounts();
+
+    ["schoolName", "schoolYear", "schoolPrincipal", "schoolContact"].forEach(function (id) {
+        const input = document.getElementById(id);
+
+        if (input) {
+            input.disabled = !editable;
+        }
+    });
+
+    const note = document.getElementById("schoolNote");
+
+    if (note && !editable) {
+        note.textContent = "Only the administrator can change these details.";
+    }
+
+    const themeButton = document.getElementById("settingsThemeBtn");
+
+    if (themeButton) {
+        themeButton.addEventListener("click", function () {
+            const next = currentTheme() === "dark" ? "light" : "dark";
+
+            applyTheme(next);
+
+            try {
+                localStorage.setItem(THEME_KEY, next);
+            } catch (error) {
+                // Theme still applies for this session.
+            }
+        });
+    }
+
+    const logoutButton = document.getElementById("settingsLogoutBtn");
+
+    if (logoutButton) {
+        logoutButton.addEventListener("click", signOut);
+    }
+
+    const saveButton = document.getElementById("saveSchoolBtn");
+
+    if (saveButton) {
+        saveButton.addEventListener("click", saveSchoolProfile);
+    }
+
+    const exportButton = document.getElementById("exportDataBtn");
+
+    if (exportButton) {
+        exportButton.addEventListener("click", exportPortalData);
+    }
+
+    const resetButton = document.getElementById("resetDataBtn");
+
+    if (resetButton) {
+        resetButton.addEventListener("click", resetDemoData);
+    }
+}
+
+
+// ===================================
+// 17. NOTICES & TIMETABLE
+// ===================================
+
+const NOTICE_KEY = "eduportal-notices";
+const TIMETABLE_KEY = "eduportal-timetable";
+
+let editingTimetableCell = null;
+
+function readNotices() {
+    try {
+        const stored = JSON.parse(localStorage.getItem(NOTICE_KEY) || "[]");
+
+        return Array.isArray(stored) ? stored : [];
+    } catch (error) {
+        return [];
+    }
+}
+
+function saveNotices(list) {
+    try {
+        localStorage.setItem(NOTICE_KEY, JSON.stringify(list.slice(0, 20)));
+    } catch (error) {
+        showToast("Could not save the notice: browser storage is blocked.");
+    }
+}
+
+function renderNotices() {
+    const panel = document.getElementById("announcementPanel");
+
+    if (!panel) {
+        return;
+    }
+
+    // Re-rendering must not duplicate entries, so previously drawn ones go first.
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-notice]"), function (node) {
+        node.parentNode.removeChild(node);
+    });
+
+    readNotices().slice().reverse().forEach(function (notice) {
+        const node = document.createElement("div");
+        const dot = document.createElement("span");
+        const wrap = document.createElement("div");
+        const heading = document.createElement("h4");
+        const time = document.createElement("span");
+        const body = document.createElement("p");
+
+        node.className = "announcement";
+        node.setAttribute("data-notice", "true");
+
+        dot.className = "feed-dot" + (notice.tone ? " " + notice.tone : "");
+        dot.setAttribute("aria-hidden", "true");
+
+        // textContent, not innerHTML: notices are typed by the user.
+        heading.textContent = notice.title + " ";
+        time.className = "feed-time";
+        time.textContent = notice.by ? "by " + notice.by : "";
+        heading.appendChild(time);
+
+        body.textContent = notice.body;
+
+        wrap.appendChild(heading);
+        wrap.appendChild(body);
+        node.appendChild(dot);
+        node.appendChild(wrap);
+
+        // Insert above the seeded entries; each newer notice lands on top.
+        panel.insertBefore(node, panel.querySelector(".announcement"));
+    });
+}
+
+function initNotices() {
+    renderNotices();
+
+    ["noticeTitle", "noticeBody"].forEach(function (id) {
+        const field = document.getElementById(id);
+
+        if (!field) {
+            return;
+        }
+
+        field.addEventListener("input", function () {
+            setFieldError(id, "");
+        });
+    });
+}
+
+function openNoticeForm() {
+    if (!requirePermission("notice.publish", "Your account cannot publish notices.")) {
+        return;
+    }
+
+    const modal = document.getElementById("noticeModal");
+    const title = document.getElementById("noticeTitle");
+    const body = document.getElementById("noticeBody");
+
+    setFieldError("noticeTitle", "");
+    setFieldError("noticeBody", "");
+
+    if (title) {
+        title.value = "";
+    }
+
+    if (body) {
+        body.value = "";
+    }
+
+    if (modal) {
+        modal.style.display = "flex";
+    }
+
+    if (title) {
+        title.focus();
+    }
+}
+
+function closeNoticeForm() {
+    const modal = document.getElementById("noticeModal");
+
+    if (modal) {
+        modal.style.display = "none";
+    }
+}
+
+function saveNotice() {
+    if (!requirePermission("notice.publish")) {
+        return;
+    }
+
+    const titleField = document.getElementById("noticeTitle");
+    const bodyField = document.getElementById("noticeBody");
+    const title = titleField ? titleField.value.trim() : "";
+    const body = bodyField ? bodyField.value.trim() : "";
+
+    setFieldError("noticeTitle", title.length >= 3 ? "" : "Give the notice a headline of at least 3 characters.");
+    setFieldError("noticeBody", body.length >= 5 ? "" : "Write a message of at least 5 characters.");
+
+    if (title.length < 3 || body.length < 5) {
+        return;
+    }
+
+    const notices = readNotices();
+
+    notices.unshift({
+        title: title,
+        body: body,
+        by: firstNameOf(currentUser.name),
+        tone: "green",
+        at: new Date().toISOString()
+    });
+
+    saveNotices(notices);
+    renderNotices();
+    updateDataCounts();
+    closeNoticeForm();
+    showToast("Notice published to the announcement board.");
+}
+
+function timetableTable() {
+    return document.querySelector(".timetable");
+}
+
+function timetableRows() {
+    const table = timetableTable();
+
+    if (!table || !table.tBodies.length) {
+        return [];
+    }
+
+    return Array.prototype.slice.call(table.tBodies[0].rows).map(function (row) {
+        return Array.prototype.slice.call(row.cells).map(function (cell) {
+            const span = cell.querySelector(".subject");
+
+            return {
+                subject: span ? span.textContent.trim() : "",
+                tone: span ? span.className.replace("subject", "").trim() : ""
+            };
+        });
+    });
+}
+
+function saveTimetable() {
+    try {
+        localStorage.setItem(TIMETABLE_KEY, JSON.stringify(timetableRows()));
+    } catch (error) {
+        showToast("Could not save the timetable: browser storage is blocked.");
+    }
+}
+
+function restoreTimetable() {
+    let stored = null;
+    const table = timetableTable();
+
+    try {
+        stored = JSON.parse(localStorage.getItem(TIMETABLE_KEY) || "null");
+    } catch (error) {
+        stored = null;
+    }
+
+    if (!Array.isArray(stored) || !table || !table.tBodies.length) {
+        return;
+    }
+
+    Array.prototype.forEach.call(table.tBodies[0].rows, function (row, rowIndex) {
+        const storedRow = stored[rowIndex];
+
+        if (!Array.isArray(storedRow)) {
+            return;
+        }
+
+        Array.prototype.forEach.call(row.cells, function (cell, cellIndex) {
+            const entry = storedRow[cellIndex];
+            const span = cell.querySelector(".subject");
+
+            if (!entry || !span) {
+                return;
+            }
+
+            span.textContent = entry.subject;
+            span.className = "subject" + (entry.tone ? " " + entry.tone : "");
+        });
+    });
+}
+
+function initTimetable() {
+    const table = timetableTable();
+
+    if (!table) {
+        return;
+    }
+
+    restoreTimetable();
+
+    const editable = can("timetable.edit");
+
+    table.classList.toggle("is-editable", editable);
+
+    if (!editable) {
+        return;
+    }
+
+    table.addEventListener("click", function (event) {
+        const cell = event.target.closest("td");
+
+        if (!cell) {
+            return;
+        }
+
+        openTimetableForm(cell);
+    });
+}
+
+function openTimetableForm(cell) {
+    const span = cell.querySelector(".subject");
+    const modal = document.getElementById("timetableModal");
+    const subject = document.getElementById("timetableSubject");
+    const category = document.getElementById("timetableCategory");
+    const dayHead = document.querySelectorAll(".timetable thead th")[cell.cellIndex];
+    const period = cell.parentNode.cells[0];
+    const tone = span ? span.className.replace("subject", "").trim() : "";
+
+    editingTimetableCell = cell;
+
+    setText("timetableSlot", (dayHead ? dayHead.textContent.trim() : "") +
+        " · " + (period ? period.textContent.trim() : ""));
+    setFieldError("timetableSubject", "");
+
+    if (subject) {
+        subject.value = span ? span.textContent.trim() : "";
+    }
+
+    if (category) {
+        category.value = tone;
+    }
+
+    if (modal) {
+        modal.style.display = "flex";
+    }
+
+    if (subject) {
+        subject.focus();
+    }
+}
+
+function closeTimetableForm() {
+    const modal = document.getElementById("timetableModal");
+
+    editingTimetableCell = null;
+
+    if (modal) {
+        modal.style.display = "none";
+    }
+}
+
+function saveTimetableEntry() {
+    if (!requirePermission("timetable.edit")) {
+        return;
+    }
+
+    if (!editingTimetableCell) {
+        return;
+    }
+
+    const subject = document.getElementById("timetableSubject");
+    const category = document.getElementById("timetableCategory");
+    const value = subject ? subject.value.trim() : "";
+
+    if (value.length < 3) {
+        setFieldError("timetableSubject", "Enter a subject name of at least 3 characters.");
+        return;
+    }
+
+    setFieldError("timetableSubject", "");
+
+    const span = editingTimetableCell.querySelector(".subject");
+    const tone = category ? category.value : "";
+
+    if (span) {
+        span.textContent = value;
+        span.className = "subject" + (tone ? " " + tone : "");
+    }
+
+    saveTimetable();
+    closeTimetableForm();
+    showToast("Timetable updated.");
+}
+
+
+// ===================================
+// 18. START THE DASHBOARD
 // ===================================
 
 function initDashboard() {
+
+    // The login form has to be live even while the portal itself is locked.
+    if (!initAuth()) {
+        return;
+    }
 
     renderTodayDate();
 
@@ -2588,6 +3482,12 @@ function initDashboard() {
 
     // Modules read the roster, so they start after it has been restored.
     initModules();
+
+    initSettings();
+
+    initNotices();
+
+    initTimetable();
 
     let attendanceDate = document.getElementById("attendanceDate");
 

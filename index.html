@@ -11,21 +11,83 @@
     <link rel="stylesheet" href="Style.css">
 
     <!-- Apply the saved colour theme before first paint to avoid a flash. Dark is
-         the default; only an explicit "light" choice switches it back. -->
+         the default; only an explicit "light" choice switches it back. The app is
+         also locked here when there is no session, so the dashboard never flashes
+         through behind the login screen. -->
     <script>
         (function () {
             try {
                 var saved = localStorage.getItem("eduportal-theme");
 
                 document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
+
+                if (!localStorage.getItem("eduportal-session")) {
+                    document.documentElement.classList.add("is-locked");
+                }
             } catch (error) {
                 document.documentElement.dataset.theme = "dark";
+                document.documentElement.classList.add("is-locked");
             }
         })();
     </script>
 </head>
 
 <body>
+
+    <!-- =================================
+         Login screen
+    ================================== -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-card">
+            <div class="login-brand">
+                <span class="brand-mark">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 10 12 5 2 10l10 5 10-5Z"></path>
+                        <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"></path>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <strong>EduPortal</strong>
+                    <small>School Management</small>
+                </span>
+            </div>
+
+            <h1>Sign in</h1>
+            <p class="login-sub">Choose an account to open the portal.</p>
+
+            <form id="loginForm" novalidate>
+                <label class="login-field">
+                    <span>Account</span>
+                    <select id="loginUser">
+                        <option value="admin">Administrator — developer access</option>
+                        <option value="head">School Head — academic access</option>
+                    </select>
+                </label>
+
+                <label class="login-field">
+                    <span>Password</span>
+                    <input type="password" id="loginPassword" autocomplete="current-password"
+                        placeholder="Enter password">
+                </label>
+
+                <p class="field-error" id="loginError" role="alert"></p>
+
+                <button class="btn btn-primary login-submit" type="submit">Sign in</button>
+            </form>
+
+            <div class="login-hint">
+                <strong>Demo accounts</strong>
+                <ul>
+                    <li><span>Administrator</span><code>admin / admin123</code></li>
+                    <li><span>School Head</span><code>head / head123</code></li>
+                </ul>
+            </div>
+
+            <p class="login-note">Demo only — the credentials live in the page source, so this is
+                not real authentication.</p>
+        </div>
+    </div>
 
     <div class="app-shell">
 
@@ -163,7 +225,7 @@
                 </div>
 
                 <div class="logout">
-                    <a href="#logout" class="nav-link logout-link">
+                    <a href="#logout" class="nav-link logout-link" id="logoutLink">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
@@ -213,7 +275,7 @@
 
                 <div class="topbar-actions">
 
-                    <span class="term-chip">Academic Year 2025 – 26</span>
+                    <span class="term-chip">Academic Year 2025 – 2026</span>
 
                     <button class="icon-btn theme-toggle" id="themeToggle" type="button"
                         aria-label="Switch to dark mode" aria-pressed="false">
@@ -246,10 +308,10 @@
                     </button>
 
                     <div class="profile">
-                        <div class="avatar">A</div>
+                        <div class="avatar" id="sessionAvatar">A</div>
                         <div class="profile-text">
-                            <strong>Admin</strong>
-                            <small>Principal</small>
+                            <strong id="sessionName">Admin</strong>
+                            <small id="sessionRole">Principal</small>
                         </div>
                         <svg class="profile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2" stroke-linecap="round" aria-hidden="true">
@@ -266,7 +328,8 @@
                 <div class="page-head">
                     <div>
                         <h1>Dashboard</h1>
-                        <p>Welcome back, Admin — here is what is happening at EduPortal today.
+                        <p>Welcome back, <span id="greetingName">Admin</span> — here is what is
+                            happening at EduPortal today.
                             <span class="page-date" id="todayDate"></span>
                         </p>
                     </div>
@@ -325,7 +388,7 @@
                         </span>
                     </button>
 
-                    <button class="quick-action" type="button" id="quickFee">
+                    <button class="quick-action" type="button" id="quickFee" data-perm="fee.edit">
                         <span class="quick-action-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -482,7 +545,7 @@
                         <div class="panel-head">
                             <div>
                                 <h2>Student Enrollment</h2>
-                                <p>New admissions per month · 2025 – 26</p>
+                                <p id="analyticsPeriod">New admissions per month · 2025 – 2026</p>
                             </div>
 
                             <div class="segmented" role="group" aria-label="Choose enrollment range">
@@ -972,7 +1035,8 @@
                         <div class="panel-head">
                             <div>
                                 <h2>Weekly Timetable</h2>
-                                <p>Grade 10 · Section A · Term 2</p>
+                                <p>Grade 10 · Section A · Term 2 <span class="tt-hint"
+                                        data-perm="timetable.edit">· click a lesson to edit</span></p>
                             </div>
                             <span class="badge badge-soft">Live schedule</span>
                         </div>
@@ -1059,11 +1123,15 @@
                         </div>
                     </div>
 
-                    <div class="panel">
+                    <div class="panel" id="announcementPanel">
                         <div class="panel-head">
                             <div>
                                 <h2>Announcements</h2>
                                 <p>Notice board for staff and parents</p>
+                            </div>
+                            <div class="panel-actions">
+                                <button class="btn btn-ghost btn-sm" type="button" onclick="openNoticeForm()"
+                                    data-perm="notice.publish">Publish</button>
                             </div>
                         </div>
 
@@ -1107,7 +1175,8 @@
 
                         <div class="panel-actions">
                             <span class="module-chip" id="teacherTotalChip">0 teachers</span>
-                            <button class="btn btn-primary btn-sm" type="button" onclick="openTeacherForm()">
+                            <button class="btn btn-primary btn-sm" type="button" onclick="openTeacherForm()"
+                                data-perm="teacher.manage">
                                 Add teacher
                             </button>
                         </div>
@@ -1209,12 +1278,154 @@
 
                 </section>
 
+                <!-- ================================
+                     Settings module
+                ================================= -->
+                <section class="panel" id="settings">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Settings</h2>
+                            <p>Your account, the school profile and access control</p>
+                        </div>
+                        <span class="module-chip" id="settingsRoleChip">Signed out</span>
+                    </div>
+
+                    <div class="settings-grid">
+
+                        <article class="settings-card">
+                            <h3>Your account</h3>
+                            <div class="settings-account">
+                                <div class="avatar settings-avatar" id="settingsAvatar">A</div>
+                                <div>
+                                    <strong id="settingsName">Admin</strong>
+                                    <span class="role-pill" id="settingsRolePill">Administrator</span>
+                                </div>
+                            </div>
+                            <dl class="settings-list">
+                                <div><dt>Email</dt><dd id="settingsEmail">—</dd></div>
+                                <div><dt>Access</dt><dd id="settingsAccess">—</dd></div>
+                                <div><dt>Signed in</dt><dd id="settingsSince">—</dd></div>
+                            </dl>
+                            <div class="settings-actions">
+                                <button class="btn btn-ghost btn-sm" type="button" id="settingsThemeBtn">Switch theme</button>
+                                <button class="btn btn-danger btn-sm" type="button" id="settingsLogoutBtn">Log out</button>
+                            </div>
+                        </article>
+
+                        <article class="settings-card">
+                            <h3>School profile</h3>
+                            <p class="settings-note" id="schoolNote">These details appear across the portal.</p>
+                            <label for="schoolName">School name</label>
+                            <input type="text" id="schoolName" autocomplete="off">
+                            <label for="schoolYear">Academic year</label>
+                            <input type="text" id="schoolYear" autocomplete="off">
+                            <label for="schoolPrincipal">Principal</label>
+                            <input type="text" id="schoolPrincipal" autocomplete="off">
+                            <label for="schoolContact">Contact</label>
+                            <input type="text" id="schoolContact" autocomplete="off">
+                            <p class="field-error" id="schoolError" role="alert"></p>
+                            <div class="settings-actions">
+                                <button class="btn btn-primary btn-sm" type="button" id="saveSchoolBtn"
+                                    data-perm="school.edit">Save profile</button>
+                            </div>
+                        </article>
+
+                        <article class="settings-card" data-perm="settings.developer">
+                            <h3>User accounts</h3>
+                            <p class="settings-note">Both accounts are defined in <code>script.js</code>.</p>
+                            <div class="table-scroll">
+                                <table class="data-table module-table settings-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Account</th>
+                                            <th>Role</th>
+                                            <th>Email</th>
+                                            <th>Can do</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="settingsUserList"></tbody>
+                                </table>
+                            </div>
+                        </article>
+
+                        <article class="settings-card" data-perm="settings.developer">
+                            <h3>Data &amp; maintenance</h3>
+                            <p class="settings-note">Everything lives in this browser's localStorage.</p>
+                            <dl class="settings-list">
+                                <div><dt>Students</dt><dd id="dataStudents">0</dd></div>
+                                <div><dt>Teachers</dt><dd id="dataTeachers">0</dd></div>
+                                <div><dt>Invoices</dt><dd id="dataFees">0</dd></div>
+                                <div><dt>Saved notices</dt><dd id="dataNotices">0</dd></div>
+                            </dl>
+                            <div class="settings-actions">
+                                <button class="btn btn-ghost btn-sm" type="button" id="exportDataBtn">Export JSON</button>
+                                <button class="btn btn-danger btn-sm" type="button" id="resetDataBtn">Reset demo data</button>
+                            </div>
+                        </article>
+
+                    </div>
+                </section>
+                
                 <footer>
                     © 2026 EduPortal | School Management System
                 </footer>
 
             </div>
         </main>
+    </div>
+
+    <!-- ================================
+         Publish Notice Modal
+    ================================= -->
+    <div id="noticeModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="noticeTitleLabel">
+        <div class="modal-content">
+
+            <h2 id="noticeTitleLabel">Publish Notice</h2>
+
+            <label for="noticeTitle">Title</label>
+            <input type="text" id="noticeTitle" placeholder="e.g. Half-day on Monday" autocomplete="off">
+            <p class="field-error" id="noticeTitleError" role="alert"></p>
+
+            <label for="noticeBody">Message</label>
+            <textarea id="noticeBody" rows="4" placeholder="What should staff and parents know?"></textarea>
+            <p class="field-error" id="noticeBodyError" role="alert"></p>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveNotice()">Publish Notice</button>
+                <button type="button" onclick="closeNoticeForm()">Cancel</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================================
+         Edit Timetable Lesson Modal
+    ================================= -->
+    <div id="timetableModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="timetableTitle">
+        <div class="modal-content">
+
+            <h2 id="timetableTitle">Edit Lesson</h2>
+            <p class="modal-sub" id="timetableSlot">Monday · 08:00 – 08:45</p>
+
+            <label for="timetableSubject">Subject</label>
+            <input type="text" id="timetableSubject" autocomplete="off">
+            <p class="field-error" id="timetableSubjectError" role="alert"></p>
+
+            <label for="timetableCategory">Colour</label>
+            <select id="timetableCategory">
+                <option value="math">Mathematics</option>
+                <option value="science">Science</option>
+                <option value="english">English</option>
+                <option value="ict">Computer Lab</option>
+                <option value="">General</option>
+            </select>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveTimetableEntry()">Save Lesson</button>
+                <button type="button" onclick="closeTimetableForm()">Cancel</button>
+            </div>
+
+        </div>
     </div>
 
     <!-- ================================
