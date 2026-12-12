@@ -10,16 +10,16 @@
     <title>Dashboard · EduPortal School Management</title>
     <link rel="stylesheet" href="Style.css">
 
-    <!-- Apply the saved colour theme before first paint to avoid a flash -->
+    <!-- Apply the saved colour theme before first paint to avoid a flash. Dark is
+         the default; only an explicit "light" choice switches it back. -->
     <script>
         (function () {
             try {
                 var saved = localStorage.getItem("eduportal-theme");
-                var systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-                document.documentElement.dataset.theme = saved || (systemDark ? "dark" : "light");
+                document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
             } catch (error) {
-                document.documentElement.dataset.theme = "light";
+                document.documentElement.dataset.theme = "dark";
             }
         })();
     </script>

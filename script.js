@@ -1615,7 +1615,8 @@ function displayAttendancePercentage() {
 const THEME_KEY = "eduportal-theme";
 
 function currentTheme() {
-    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    // Dark is the default, so anything that is not an explicit "light" reads as dark.
+    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
 }
 
 function applyTheme(theme) {
