@@ -1617,6 +1617,20 @@ footer {
     animation: modalIn 0.22s var(--ease);
 }
 
+/* The results form needs room for a student list, not just a few fields. */
+.modal-content-wide {
+    max-width: 560px;
+}
+
+/* Marks inputs sit inside table cells, so they stay narrow and right-aligned. */
+.modal-content .marks-input {
+    width: 96px;
+    margin-top: 0;
+    padding: 7px 9px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 @keyframes modalIn {
     from {
         opacity: 0;

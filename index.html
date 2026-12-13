@@ -903,6 +903,10 @@
                             <div class="date-field">
                                 <label for="attendanceDate">Attendance date</label>
                                 <input type="date" id="attendanceDate">
+                                <button class="btn btn-ghost btn-sm" type="button" id="markAllPresentBtn"
+                                    data-perm="attendance.mark">
+                                    Mark all present
+                                </button>
                             </div>
                         </div>
 
@@ -933,8 +937,8 @@
                                     <th>Student ID</th>
                                     <th>Name</th>
                                     <th>Class</th>
-                                    <th>Attendance</th>
-                                    <th>Today's Attendance</th>
+                                    <th>Attendance %</th>
+                                    <th>Status for date</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                     <th>Mark Attendance</th>
@@ -1270,6 +1274,7 @@
                                     <th>Date</th>
                                     <th>Total marks</th>
                                     <th>Students</th>
+                                    <th>Results</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
@@ -1630,6 +1635,40 @@
             <div class="modal-buttons">
                 <button type="button" onclick="saveTeacher()">Add teacher</button>
                 <button type="button" onclick="closeTeacherForm()">Cancel</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ================================
+         Exam Results Modal
+    ================================= -->
+    <div id="marksModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="marksTitle">
+
+        <div class="modal-content modal-content-wide">
+
+            <h2 id="marksTitle">Results</h2>
+            <p class="modal-sub" id="marksSub"></p>
+
+            <div class="table-scroll">
+                <table class="data-table module-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>ID</th>
+                            <th>Marks</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="marksList"></tbody>
+                </table>
+            </div>
+
+            <p class="field-error" id="marksError" role="alert"></p>
+
+            <div class="modal-buttons">
+                <button type="button" onclick="saveMarks()">Save results</button>
+                <button type="button" onclick="closeMarksForm()">Cancel</button>
             </div>
 
         </div>

@@ -830,8 +830,6 @@ function readStudentRows() {
             id: cells[0] ? cells[0].textContent.trim() : "",
             name: cells[1] ? cells[1].textContent.trim() : "",
             studentClass: cells[2] ? cells[2].textContent.trim() : "",
-            attendance: cells[3] ? cells[3].textContent.trim() : "0%",
-            todayStatus: cells[4] ? cells[4].textContent.trim() : "Not marked",
             status: cells[5] ? cells[5].textContent.trim() : "Active",
             father: row.dataset.father || "",
             dob: row.dataset.dob || "",
@@ -1362,8 +1360,11 @@ function buildStudentRow(student) {
     row.insertCell(0).textContent = student.id;
     row.insertCell(1).textContent = student.name;
     row.insertCell(2).textContent = student.studentClass;
-    row.insertCell(3).textContent = student.attendance || "0%";
-    row.insertCell(4).textContent = student.todayStatus || "Not marked";
+
+    // Both attendance columns are derived from the dated register, never stored
+    // on the student, so they start blank and the register fills them in.
+    row.insertCell(3).textContent = "—";
+    row.insertCell(4).textContent = "Not marked";
 
     let statusCell = row.insertCell(5);
     let status = document.createElement("span");
@@ -1426,13 +1427,6 @@ function buildStudentRow(student) {
     attendanceCell.appendChild(presentButton);
     attendanceCell.appendChild(absentButton);
 
-    // Restore the highlighted choice when the row comes from storage.
-    if (student.todayStatus === "Present") {
-        presentButton.classList.add("is-selected");
-    } else if (student.todayStatus === "Absent") {
-        absentButton.classList.add("is-selected");
-    }
-
     // Rows are built after the first permission pass, so each one re-applies it.
     applyPermissions();
 
@@ -1485,22 +1479,33 @@ function markAttendance(button, attendanceStatus) {
         return;
     }
 
-    let row = button.closest("tr");
+    const row = button.closest("tr");
 
-    // Update Today's Attendance column
-    row.cells[4].textContent = attendanceStatus;
+    if (!row || !row.cells[0]) {
+        return;
+    }
+
+    const studentID = row.cells[0].textContent.trim();
+
+    // The mark belongs to the date chosen in the attendance header.
+    setAttendanceMark(studentID, attendanceStatus);
+
+    if (row.cells[3]) {
+        row.cells[3].textContent = attendancePercentFor(studentID);
+    }
+
+    if (row.cells[4]) {
+        row.cells[4].textContent = attendanceStatus;
+    }
 
     // Highlight selected button
-    let buttons = button.parentElement.querySelectorAll("button");
-
-    buttons.forEach(function (btn) {
+    Array.prototype.forEach.call(button.parentElement.querySelectorAll("button"), function (btn) {
         btn.classList.remove("is-selected");
     });
 
     button.classList.add("is-selected");
 
     updateAttendanceSummary();
-    saveStudents();
 }
 
 // Update Attendance Summary
@@ -1549,86 +1554,152 @@ function updateAttendanceSummary() {
     }
 }
 
-// Calculate Student Attendance Percentage
-function calculateAttendancePercentage(presentDays, totalDays) {
+// Attendance register -------------------------------------------------------
 
-    if (totalDays === 0) {
-        return 0;
-    }
+// Marks are stored per date: { "2026-12-13": { "ST001": "Present" } }. The roster
+// carries no status of its own, so every mark belongs to a specific day.
+const ATTENDANCE_KEY = "eduportal-attendance";
 
-    let percentage = (presentDays / totalDays) * 100;
+function readAttendanceStore() {
+    const stored = readStore(ATTENDANCE_KEY, null);
 
-    return percentage.toFixed(2);
+    return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
 }
 
-// Student Attendance Records
-let attendanceRecords = [
-    {
-        studentID: "ST001",
-        presentDays: 18,
-        totalDays: 20
-    },
-    {
-        studentID: "ST002",
-        presentDays: 15,
-        totalDays: 20
-    },
-    {
-        studentID: "ST003",
-        presentDays: 19,
-        totalDays: 20
-    },
-    {
-        studentID: "ST004",
-        presentDays: 12,
-        totalDays: 20
+function attendanceDateValue() {
+    const field = document.getElementById("attendanceDate");
+    const value = field ? field.value : "";
+
+    return value || toDateInputValue(new Date());
+}
+
+function marksForDate(date) {
+    const day = readAttendanceStore()[date];
+
+    return day && typeof day === "object" ? day : {};
+}
+
+function setAttendanceMark(studentID, status) {
+    const date = attendanceDateValue();
+    const store = readAttendanceStore();
+    const day = store[date] || {};
+
+    if (status) {
+        day[studentID] = status;
+    } else {
+        delete day[studentID];
     }
-];
 
-function showAttendancePercentages() {
+    // A day left with no marks is dropped rather than kept as an empty object.
+    if (Object.keys(day).length === 0) {
+        delete store[date];
+    } else {
+        store[date] = day;
+    }
 
-    attendanceRecords.forEach(function (student) {
+    writeStore(ATTENDANCE_KEY, store);
+}
 
-        let percentage = calculateAttendancePercentage(
-            student.presentDays,
-            student.totalDays
-        );
+// The percentage is derived from every marked day, so it is never stored.
+function attendancePercentFor(studentID) {
+    const store = readAttendanceStore();
+    let present = 0;
+    let marked = 0;
 
-        console.log(
-            student.studentID + " Attendance: " + percentage + "%"
-        );
+    Object.keys(store).forEach(function (date) {
+        const status = store[date] ? store[date][studentID] : "";
 
+        if (status === "Present" || status === "Absent") {
+            marked++;
+
+            if (status === "Present") {
+                present++;
+            }
+        }
     });
+
+    if (marked === 0) {
+        return "—";
+    }
+
+    return Math.round((present / marked) * 100) + "%";
 }
 
-function displayAttendancePercentage() {
+function renderAttendanceRegister() {
+    const marks = marksForDate(attendanceDateValue());
 
-    let studentRows = document.querySelectorAll("#studentList tr");
-
-    studentRows.forEach(function (row) {
-
-        if (row.classList.contains("empty-row") || !row.cells[0] || !row.cells[3]) {
+    document.querySelectorAll("#studentList tr").forEach(function (row) {
+        if (row.classList.contains("empty-row") || !row.cells[0]) {
             return;
         }
 
-        let studentID = row.cells[0].textContent;
+        const studentID = row.cells[0].textContent.trim();
+        const status = marks[studentID] || "Not marked";
 
-        let record = attendanceRecords.find(function (student) {
-            return student.studentID === studentID;
-        });
-
-        if (record) {
-
-            let percentage = calculateAttendancePercentage(
-                record.presentDays,
-                record.totalDays
-            );
-
-            row.cells[3].textContent = percentage + "%";
-
+        if (row.cells[3]) {
+            row.cells[3].textContent = attendancePercentFor(studentID);
         }
 
+        if (row.cells[4]) {
+            row.cells[4].textContent = status;
+        }
+
+        if (row.cells[7]) {
+            Array.prototype.forEach.call(row.cells[7].querySelectorAll("button"), function (button) {
+                button.classList.toggle("is-selected", button.textContent.trim() === status);
+            });
+        }
     });
+
+    updateAttendanceSummary();
+}
+
+function markAllPresent() {
+    if (!requirePermission("attendance.mark")) {
+        return;
+    }
+
+    const roster = readStudentRows();
+
+    if (roster.length === 0) {
+        showToast("There are no students to mark.");
+        return;
+    }
+
+    const date = attendanceDateValue();
+    const store = readAttendanceStore();
+    const day = store[date] || {};
+
+    roster.forEach(function (student) {
+        day[student.id] = "Present";
+    });
+
+    store[date] = day;
+    writeStore(ATTENDANCE_KEY, store);
+
+    renderAttendanceRegister();
+    showToast(roster.length + " students marked present for " + formatShortDate(date) + ".");
+}
+
+function initAttendance() {
+    const field = document.getElementById("attendanceDate");
+
+    if (field) {
+        if (field.value === "") {
+            field.value = toDateInputValue(new Date());
+        }
+
+        // Switching date loads that day's register instead of carrying marks over.
+        field.addEventListener("change", renderAttendanceRegister);
+    }
+
+    const markAllButton = document.getElementById("markAllPresentBtn");
+
+    if (markAllButton) {
+        markAllButton.addEventListener("click", markAllPresent);
+    }
+
+    renderAttendanceRegister();
 }
 
 
@@ -2458,6 +2529,7 @@ function refreshRosterModules() {
     syncFeeRecords();
     renderClasses();
     renderFees();
+    renderAttendanceRegister();
 }
 
 // Teacher form ------------------------------------------------------------
@@ -3010,7 +3082,10 @@ function exportPortalData() {
     }
 
     const payload = {};
-    const keys = [STUDENT_KEY, TEACHER_KEY, FEE_KEY, EXAM_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY];
+    const keys = [
+        STUDENT_KEY, TEACHER_KEY, FEE_KEY, EXAM_KEY, MARKS_KEY,
+        ATTENDANCE_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY
+    ];
 
     keys.forEach(function (key) {
         try {
@@ -3039,11 +3114,14 @@ function resetDemoData() {
         return;
     }
 
-    if (!window.confirm("Reset students, teachers, fees, exams, notices and the timetable to the demo defaults?")) {
+    if (!window.confirm("Reset students, teachers, fees, exams, results, attendance, notices and the timetable to the demo defaults?")) {
         return;
     }
 
-    [STUDENT_KEY, TEACHER_KEY, FEE_KEY, EXAM_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY].forEach(function (key) {
+    [
+        STUDENT_KEY, TEACHER_KEY, FEE_KEY, EXAM_KEY, MARKS_KEY,
+        ATTENDANCE_KEY, NOTICE_KEY, TIMETABLE_KEY, SCHOOL_KEY
+    ].forEach(function (key) {
         try {
             localStorage.removeItem(key);
         } catch (error) {
@@ -3467,7 +3545,7 @@ function examStatusOf(exam) {
     return exam.date < today ? "Completed" : "Upcoming";
 }
 
-function formatExamDate(value) {
+function formatShortDate(value) {
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const parts = String(value || "").split("-");
     const month = months[Number(parts[1]) - 1];
@@ -3561,7 +3639,7 @@ function renderExams() {
     if (ordered.length === 0) {
         const emptyRow = body.insertRow();
         emptyRow.className = "empty-row";
-        emptyRow.insertCell(0).colSpan = 8;
+        emptyRow.insertCell(0).colSpan = 9;
         emptyRow.cells[0].textContent = "No tests recorded yet. Use Add test to schedule the first one.";
     }
 
@@ -3591,22 +3669,43 @@ function renderExams() {
 
         row.insertCell(1).textContent = exam.classOf;
         row.insertCell(2).textContent = exam.subject;
-        row.insertCell(3).textContent = formatExamDate(exam.date);
+        row.insertCell(3).textContent = formatShortDate(exam.date);
         row.insertCell(4).textContent = formatNumber(exam.marks);
         row.insertCell(5).textContent = String(sitters[exam.classOf] || 0);
 
+        // Results are counted from the marks store, never kept on the test.
+        const results = marksSummaryFor(exam);
+        const resultsCell = row.insertCell(6);
+
+        if (results.entered === 0) {
+            resultsCell.textContent = "—";
+        } else {
+            const marked = Math.max(results.sitters, results.entered);
+            resultsCell.textContent = results.entered + "/" + marked + " · " + results.average + "%";
+        }
+
         const state = examStatusOf(exam);
-        const statusCell = row.insertCell(6);
+        const statusCell = row.insertCell(7);
         const status = document.createElement("span");
 
         status.className = "status " + (state === "Completed" ? "inactive" : state === "Today" ? "pending" : "present");
         status.textContent = state;
         statusCell.appendChild(status);
 
-        const actionCell = row.insertCell(7);
+        const actionCell = row.insertCell(8);
+        const resultsButton = document.createElement("button");
         const removeButton = document.createElement("button");
 
         actionCell.className = "actions";
+
+        resultsButton.type = "button";
+        resultsButton.className = "edit-btn";
+        resultsButton.textContent = "Results";
+        resultsButton.onclick = function () {
+            openMarksForm(exam.id);
+        };
+        resultsButton.dataset.perm = "exam.manage";
+
         removeButton.type = "button";
         removeButton.className = "delete-btn";
         removeButton.textContent = "Remove";
@@ -3614,6 +3713,8 @@ function renderExams() {
             deleteExam(exam.id);
         };
         removeButton.dataset.perm = "exam.manage";
+
+        actionCell.appendChild(resultsButton);
         actionCell.appendChild(removeButton);
     });
 
@@ -3642,7 +3743,7 @@ function updateExamSummary(ordered) {
     setText("examTotalChip", exams.length + (exams.length === 1 ? " test" : " tests"));
     setText("examUpcoming", String(upcoming));
     setText("examCompleted", String(completed));
-    setText("examNext", next ? formatExamDate(next.date) : "—");
+    setText("examNext", next ? formatShortDate(next.date) : "—");
 }
 
 function deleteExam(id) {
@@ -3812,6 +3913,203 @@ function initExams() {
     });
 }
 
+// Exam results ------------------------------------------------------------
+
+// marks = { "EX03": { "ST001": 42 } }; a test with no entries has no key at all.
+const MARKS_KEY = "eduportal-marks";
+
+let editingExamId = null;
+
+function readMarksStore() {
+    const stored = readStore(MARKS_KEY, null);
+
+    return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
+}
+
+function marksForExam(examID) {
+    const entry = readMarksStore()[examID];
+
+    return entry && typeof entry === "object" ? entry : {};
+}
+
+// The table's Results cell is derived from the stored marks and the roster.
+function marksSummaryFor(exam) {
+    const entry = marksForExam(exam.id);
+    const entered = Object.keys(entry);
+    const sitters = readStudentRows().filter(function (student) {
+        return student.studentClass === exam.classOf;
+    }).length;
+
+    if (entered.length === 0) {
+        return { entered: 0, sitters: sitters, average: 0 };
+    }
+
+    let total = 0;
+
+    entered.forEach(function (studentID) {
+        total += Number(entry[studentID]) || 0;
+    });
+
+    const average = exam.marks > 0 ? Math.round((total / entered.length / exam.marks) * 100) : 0;
+
+    return { entered: entered.length, sitters: sitters, average: average };
+}
+
+function openMarksForm(examID) {
+    if (!requirePermission("exam.manage", "Only the administrator can enter results.")) {
+        return;
+    }
+
+    const exam = exams.find(function (item) {
+        return item.id === examID;
+    });
+
+    if (!exam) {
+        return;
+    }
+
+    const students = readStudentRows().filter(function (student) {
+        return student.studentClass === exam.classOf;
+    });
+
+    if (students.length === 0) {
+        showToast("No students are enrolled in " + exam.classOf + " yet.");
+        return;
+    }
+
+    const body = document.getElementById("marksList");
+
+    if (!body) {
+        return;
+    }
+
+    const entered = marksForExam(exam.id);
+    const error = document.getElementById("marksError");
+
+    editingExamId = exam.id;
+    body.innerHTML = "";
+
+    setText("marksTitle", "Results · " + exam.name);
+    setText("marksSub", exam.classOf + " · " + exam.subject + " · out of " + exam.marks + " marks · " + formatShortDate(exam.date));
+
+    if (error) {
+        error.textContent = "";
+    }
+
+    students.forEach(function (student) {
+        const row = body.insertRow();
+
+        row.insertCell(0).textContent = student.name;
+        row.insertCell(1).textContent = student.id;
+
+        const cell = row.insertCell(2);
+        const input = document.createElement("input");
+
+        input.type = "number";
+        input.min = "0";
+        input.max = String(exam.marks);
+        input.step = "1";
+        input.className = "marks-input";
+        input.dataset.studentId = student.id;
+        input.value = typeof entered[student.id] === "number" ? String(entered[student.id]) : "";
+        input.setAttribute("aria-label", "Marks for " + student.name);
+        cell.appendChild(input);
+    });
+
+    document.getElementById("marksModal").style.display = "flex";
+
+    const firstInput = body.querySelector("input");
+
+    if (firstInput) {
+        firstInput.focus();
+    }
+}
+
+function saveMarks() {
+    if (!requirePermission("exam.manage", "Only the administrator can enter results.")) {
+        return;
+    }
+
+    const exam = exams.find(function (item) {
+        return item.id === editingExamId;
+    });
+
+    if (!exam) {
+        closeMarksForm();
+        return;
+    }
+
+    const inputs = document.querySelectorAll("#marksList input");
+    const error = document.getElementById("marksError");
+    const entry = {};
+    let invalid = 0;
+    let firstInvalid = null;
+
+    Array.prototype.forEach.call(inputs, function (input) {
+        const value = input.value.trim();
+        const marks = Number(value);
+
+        // Blank means "not marked yet": allowed, and simply not stored.
+        const valid = value === "" || (Number.isInteger(marks) && marks >= 0 && marks <= exam.marks);
+
+        input.classList.toggle("is-invalid", !valid);
+        input.setAttribute("aria-invalid", valid ? "false" : "true");
+
+        if (!valid) {
+            invalid++;
+
+            if (!firstInvalid) {
+                firstInvalid = input;
+            }
+
+            return;
+        }
+
+        if (value !== "") {
+            entry[input.dataset.studentId] = marks;
+        }
+    });
+
+    if (invalid > 0) {
+        if (error) {
+            error.textContent = "Marks must be whole numbers between 0 and " + exam.marks + ".";
+        }
+
+        showToast("Please correct the highlighted marks.");
+
+        if (firstInvalid) {
+            firstInvalid.focus();
+        }
+
+        return;
+    }
+
+    const store = readMarksStore();
+
+    // Clearing every box removes the test's results instead of storing zeros.
+    if (Object.keys(entry).length === 0) {
+        delete store[exam.id];
+    } else {
+        store[exam.id] = entry;
+    }
+
+    writeStore(MARKS_KEY, store);
+
+    closeMarksForm();
+    renderExams();
+    showToast("Results saved for " + exam.name + ".");
+}
+
+function closeMarksForm() {
+    const modal = document.getElementById("marksModal");
+
+    if (modal) {
+        modal.style.display = "none";
+    }
+
+    editingExamId = null;
+}
+
 
 // ===================================
 // 19. START THE DASHBOARD
@@ -3845,9 +4143,8 @@ function initDashboard() {
 
     initCharts();
 
-    displayAttendancePercentage();
-
-    updateAttendanceSummary();
+    // The register needs the roster, so it starts after the rows are restored.
+    initAttendance();
 
     // Modules read the roster, so they start after it has been restored.
     initModules();
@@ -3860,12 +4157,6 @@ function initDashboard() {
     initNotices();
 
     initTimetable();
-
-    let attendanceDate = document.getElementById("attendanceDate");
-
-    if (attendanceDate && attendanceDate.value === "") {
-        attendanceDate.value = toDateInputValue(new Date());
-    }
 }
 
 if (document.readyState === "loading") {
