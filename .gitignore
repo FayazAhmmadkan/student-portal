@@ -1,6 +1,9 @@
 # Qoder IDE session cache
 .qoder/
 
+# Local database (created on first run)
+data/
+
 # Operating system / editor noise
 Thumbs.db
 .DS_Store

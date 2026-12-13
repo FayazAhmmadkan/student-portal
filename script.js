@@ -2681,12 +2681,11 @@ function initModules() {
 const SESSION_KEY = "eduportal-session";
 const SCHOOL_KEY = "eduportal-school";
 
-// Two demo accounts. They live in the page source, so this previews roles rather
-// than providing real authentication.
+// Account labels only. Passwords live on the server and are checked there, so
+// nothing in this file can be used to sign in.
 const USERS = [
     {
         id: "admin",
-        password: "admin123",
         name: "Fayaz Ahmad",
         role: "administrator",
         title: "Administrator",
@@ -2694,7 +2693,6 @@ const USERS = [
     },
     {
         id: "head",
-        password: "head123",
         name: "Sana Malik",
         role: "head",
         title: "School Head",
@@ -2744,42 +2742,33 @@ const PERMISSION_LABELS = {
 let currentUser = null;
 let sessionSince = null;
 
-function readSession() {
-    let stored = null;
-
+// The session is an httpOnly cookie the server sets, so the page can only ask
+// who it belongs to. Nothing about the signed-in user is kept in storage.
+async function readSession() {
     try {
-        stored = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+        const response = await fetch("/api/me", { headers: { Accept: "application/json" } });
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const data = await response.json();
+
+        return data && data.user ? { user: data.user, since: data.since || null } : null;
     } catch (error) {
-        stored = null;
-    }
-
-    if (!stored || !stored.id) {
+        // Opened without the server: there is nothing to be signed in to.
         return null;
-    }
-
-    const user = USERS.filter(function (entry) {
-        return entry.id === stored.id;
-    })[0];
-
-    if (!user) {
-        return null;
-    }
-
-    return { user: user, since: stored.since || null };
-}
-
-function startSession(user) {
-    try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify({
-            id: user.id,
-            since: new Date().toISOString()
-        }));
-    } catch (error) {
-        // Storage can be blocked; the reload then simply shows the login again.
     }
 }
 
-function endSession() {
+async function endSession() {
+    try {
+        await fetch("/api/logout", { method: "POST" });
+    } catch (error) {
+        // The cookie expires server-side anyway; the reload shows the login.
+    }
+
+    // Older builds kept the session here; clear it so no stale copy survives.
     try {
         localStorage.removeItem(SESSION_KEY);
     } catch (error) {
@@ -2827,8 +2816,9 @@ function firstNameOf(name) {
     return String(name || "").split(" ")[0];
 }
 
-function signOut() {
-    endSession();
+async function signOut() {
+    // Let the cookie be cleared before the page reloads.
+    await endSession();
     window.location.reload();
 }
 
@@ -2848,30 +2838,79 @@ function initLogin() {
         account.value = "head";
     }
 
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
         event.preventDefault();
 
         const chosen = account ? account.value : "";
         const typed = password ? password.value : "";
-        const user = USERS.filter(function (entry) {
-            return entry.id === chosen;
-        })[0];
+        const submitButton = form.querySelector("button[type='submit']");
 
-        if (!user || user.password !== typed) {
+        // An empty password is a blank field, not a failed sign-in.
+        if (typed === "") {
             if (error) {
-                error.textContent = "That password does not match the selected account.";
+                error.textContent = "Enter the password for the selected account.";
             }
 
             if (password) {
-                password.value = "";
                 password.focus();
             }
 
             return;
         }
 
-        startSession(user);
-        window.location.reload();
+        if (error) {
+            error.textContent = "";
+        }
+
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        try {
+            const response = await fetch("/api/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ user: chosen, password: typed })
+            });
+
+            const contentType = response.headers.get("content-type") || "";
+
+            // A 404 page or HTML reply means this is not the portal server at
+            // all, which would otherwise look exactly like a wrong password.
+            if (contentType.indexOf("application/json") === -1) {
+                if (error) {
+                    error.textContent = "The portal server is not answering here. Run \"node server.js\" and open http://127.0.0.1:3000.";
+                }
+
+                return;
+            }
+
+            if (response.ok) {
+                window.location.reload();
+                return;
+            }
+
+            const data = await response.json().catch(function () {
+                return {};
+            });
+
+            if (error) {
+                error.textContent = data.error || "That password does not match the selected account.";
+            }
+        } catch (networkError) {
+            if (error) {
+                error.textContent = "The portal server is not running. Start it with node server.js and open http://127.0.0.1:3000.";
+            }
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+
+            if (password) {
+                password.value = "";
+                password.focus();
+            }
+        }
     });
 
     if (password) {
@@ -2917,13 +2956,18 @@ function applySession() {
     applyPermissions();
 }
 
-function initAuth() {
-    const session = readSession();
+async function initAuth() {
+    const session = await readSession();
 
     currentUser = session ? session.user : null;
     sessionSince = session ? session.since : null;
 
     document.documentElement.classList.toggle("is-locked", !currentUser);
+
+    // The tab should not advertise a dashboard the visitor cannot see yet.
+    if (!currentUser) {
+        document.title = "Sign in \u00b7 EduPortal School Management";
+    }
 
     initLogin();
 
@@ -3034,16 +3078,32 @@ function saveSchoolProfile() {
     showToast("School profile saved.");
 }
 
-function renderUserAccounts() {
+async function renderUserAccounts() {
     const body = document.getElementById("settingsUserList");
 
     if (!body) {
         return;
     }
 
+    let accounts = USERS;
+
+    try {
+        const response = await fetch("/api/accounts");
+
+        if (response.ok) {
+            const data = await response.json();
+
+            if (Array.isArray(data.accounts) && data.accounts.length > 0) {
+                accounts = data.accounts;
+            }
+        }
+    } catch (error) {
+        // Without the API the local labels still list the two demo accounts.
+    }
+
     body.innerHTML = "";
 
-    USERS.forEach(function (user) {
+    accounts.forEach(function (user) {
         const row = document.createElement("tr");
         const access = (ROLE_PERMISSIONS[user.role] || []).map(function (permission) {
             return PERMISSION_LABELS[permission] || permission;
@@ -4115,10 +4175,10 @@ function closeMarksForm() {
 // 19. START THE DASHBOARD
 // ===================================
 
-function initDashboard() {
+async function initDashboard() {
 
     // The login form has to be live even while the portal itself is locked.
-    if (!initAuth()) {
+    if (!(await initAuth())) {
         return;
     }
 
