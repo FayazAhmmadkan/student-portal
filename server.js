@@ -31,7 +31,7 @@ const SEED_ACCOUNTS = [
         role: "administrator",
         title: "Administrator",
         email: "fayazahmadfa07@gmail.com",
-        password: "admin123"
+        password: "admin12345"
     },
     {
         id: "head",
