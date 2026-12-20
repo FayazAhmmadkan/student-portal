@@ -9,6 +9,14 @@ const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 
 const ROOT = __dirname;
+
+// Load local secrets from .env when present (see .env.example; never committed).
+const ENV_FILE = path.join(ROOT, ".env");
+
+if (fs.existsSync(ENV_FILE)) {
+    process.loadEnvFile(ENV_FILE);
+}
+
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "127.0.0.1";
 
@@ -21,9 +29,20 @@ const LOGIN_WINDOW_MS = 60 * 1000;
 const LOGIN_LIMIT = 8;
 const BODY_LIMIT_BYTES = 100 * 1024;
 
-// Passwords live here only to seed the database on first run; they are hashed
-// before they touch disk and are never included in any HTTP response.
-// Replace both before this is ever exposed beyond localhost.
+// Passwords come from .env (ADMIN_PASSWORD, HEAD_PASSWORD) so no credentials
+// live in this file. They only seed the database on first run; they are
+// hashed before they touch disk and are never included in any HTTP response.
+function requirePassword(name) {
+    const value = process.env[name];
+
+    if (typeof value !== "string" || value.length === 0) {
+        console.error("Missing " + name + " in .env. Copy .env.example to .env and fill it in.");
+        process.exit(1);
+    }
+
+    return value;
+}
+
 const SEED_ACCOUNTS = [
     {
         id: "admin",
@@ -31,7 +50,7 @@ const SEED_ACCOUNTS = [
         role: "administrator",
         title: "Administrator",
         email: "fayazahmadfa07@gmail.com",
-        password: "admin@3412"
+        password: requirePassword("ADMIN_PASSWORD")
     },
     {
         id: "head",
@@ -39,7 +58,7 @@ const SEED_ACCOUNTS = [
         role: "head",
         title: "School Head",
         email: "head@eduportal.edu",
-        password: "head123"
+        password: requirePassword("HEAD_PASSWORD")
     }
 ];
 

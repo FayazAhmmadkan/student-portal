@@ -4,6 +4,9 @@
 # Local database (created on first run)
 data/
 
+# Local secrets (seeded account passwords)
+.env
+
 # Operating system / editor noise
 Thumbs.db
 .DS_Store
