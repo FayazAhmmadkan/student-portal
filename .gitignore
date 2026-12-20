@@ -6,6 +6,8 @@ data/
 
 # Local secrets (seeded account passwords)
 .env
+.env.*
+!.env.example
 
 # Operating system / editor noise
 Thumbs.db
